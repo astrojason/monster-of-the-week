@@ -21,6 +21,7 @@ import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import { NotesSection } from "@/components/NotesSection";
 import type { Mystery, Session } from "@/lib/types";
+import { sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -264,7 +265,7 @@ function CreateSessionModal({
 }) {
   const [form, setForm] = useState({
     sessionNumber: nextNumber,
-    date: new Date().toISOString().split("T")[0],
+    date: sundayOnOrBefore(new Date()),
     summary: "",
   });
   const [transcriptFile, setTranscriptFile] = useState<File | null>(null);

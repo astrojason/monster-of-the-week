@@ -89,29 +89,6 @@ body {
   animation: levelup-pulse 2s ease-in-out infinite;
 }
 
-/* Dice roller */
-@keyframes die-tumble {
-  0% { transform: translateY(0) rotate(0deg); }
-  25% { transform: translateY(-18px) rotate(90deg) scale(1.08); }
-  50% { transform: translateY(0) rotate(180deg); }
-  75% { transform: translateY(-10px) rotate(270deg) scale(1.04); }
-  100% { transform: translateY(0) rotate(360deg); }
-}
-.die-tumble {
-  animation: die-tumble 0.45s linear infinite;
-}
-@keyframes die-land {
-  0% { transform: scale(1.25) rotate(-8deg); }
-  60% { transform: scale(0.94) rotate(3deg); }
-  100% { transform: scale(1) rotate(0deg); }
-}
-.die-land {
-  animation: die-land 0.3s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .die-tumble, .die-land { animation: none; }
-}
-
 /* Markdown tables are striped like every other list (matches STRIPE in lib/styles.ts). */
 .prose-dark tbody tr:nth-child(odd) { background: rgb(107 114 128 / 0.1); }
 .prose-dark tbody tr:hover { background: rgb(107 114 128 / 0.2); }

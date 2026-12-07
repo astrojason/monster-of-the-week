@@ -1,0 +1,85 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import MysteriesPage from "./page";
+
+const m = vi.hoisted(() => ({
+  set: vi.fn(),
+  commit: vi.fn(),
+  addDoc: vi.fn(),
+  getDocs: vi.fn(),
+  count: vi.fn(),
+  role: "keeper",
+}));
+
+vi.mock("@/lib/firebase", () => ({ db: {} }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ role: m.role, status: "authorized" }) }));
+vi.mock("firebase/firestore", () => ({
+  collection: (_db: unknown, ...path: string[]) => path.join("/"),
+  doc: (parent: unknown, ...path: string[]) =>
+    typeof parent === "string" ? { id: "new-id", path: `${parent}/new-id` } : { id: path.at(-1), path: path.join("/") },
+  writeBatch: () => ({ set: m.set, commit: m.commit }),
+  addDoc: m.addDoc,
+  getDocs: m.getDocs,
+  getCountFromServer: m.count,
+  updateDoc: vi.fn(),
+  orderBy: vi.fn(),
+  query: vi.fn(),
+}));
+
+const existing = (createdAt: number) => ({
+  docs: [{ id: "old", data: () => ({ title: "Old Case", description: "", status: "active", createdAt }) }],
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.role = "keeper";
+  m.commit.mockResolvedValue(undefined);
+  m.addDoc.mockResolvedValue({ id: "s1" });
+  m.getDocs.mockResolvedValue({ docs: [] });
+  m.count.mockResolvedValue({ data: () => ({ count: 0 }) });
+});
+
+describe("MysteriesPage sessions", () => {
+  it("creates a mystery together with its first session", async () => {
+    render(<MysteriesPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /new mystery/i }));
+    fireEvent.change(screen.getByPlaceholderText("Mystery title"), { target: { value: "The Well" } });
+    fireEvent.change(screen.getByLabelText("First session date"), { target: { value: "2026-11-29" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    expect(await screen.findByText("1 session")).toBeTruthy();
+    expect(m.commit).toHaveBeenCalledTimes(1);
+    expect(m.set).toHaveBeenCalledTimes(2);
+    expect(m.set.mock.calls[1][0].path).toBe("mysteries/new-id/sessions/new-id");
+    expect(m.set.mock.calls[1][1]).toMatchObject({ sessionNumber: 1, date: "2026-11-29" });
+  });
+
+  it("shows the error and adds nothing when the save fails", async () => {
+    m.commit.mockRejectedValue(new Error("permission-denied"));
+    render(<MysteriesPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /new mystery/i }));
+    fireEvent.change(screen.getByPlaceholderText("Mystery title"), { target: { value: "The Well" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    expect(await screen.findByText(/permission-denied/)).toBeTruthy();
+    expect(screen.queryByText("1 session")).toBeNull();
+  });
+
+  it("lets the keeper add Session 1 to a mystery that has none", async () => {
+    m.getDocs.mockResolvedValue(existing(new Date(2026, 10, 4, 12).getTime()));
+    render(<MysteriesPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /add session 1/i }));
+
+    await waitFor(() => expect(screen.getByText("1 session")).toBeTruthy());
+    expect(m.addDoc.mock.calls[0][0]).toBe("mysteries/old/sessions");
+    expect(m.addDoc.mock.calls[0][1]).toMatchObject({ sessionNumber: 1, date: "2026-11-01" });
+  });
+
+  it("does not offer it to players", async () => {
+    m.role = "player";
+    m.getDocs.mockResolvedValue(existing(0));
+    render(<MysteriesPage />);
+    await screen.findByText("Old Case");
+    expect(screen.queryByRole("button", { name: /add session 1/i })).toBeNull();
+  });
+});

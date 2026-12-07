@@ -6,11 +6,12 @@ import { STRIPE } from "@/lib/styles";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { useEffect, useState } from "react";
-import { collection, getDocs, addDoc, updateDoc, doc, orderBy, query, getCountFromServer } from "firebase/firestore";
+import { collection, getDocs, addDoc, updateDoc, doc, orderBy, query, getCountFromServer, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import type { Mystery } from "@/lib/types";
+import { firstSession, sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
 import { BookOpen, Plus, Loader2, CheckCircle, Clock, X, Save, Edit } from "lucide-react";
 
@@ -92,6 +93,9 @@ export default function MysteriesPage() {
               isEditing={editingId === mystery.id}
               onEdit={() => setEditingId(mystery.id)}
               onCancelEdit={() => setEditingId(null)}
+              onSessionAdded={() =>
+                setMysteries((prev) => prev.map((m) => (m.id === mystery.id ? { ...m, sessionCount: 1 } : m)))
+              }
               onUpdate={(updated) => {
                 setMysteries((prev) =>
                   prev.map((m) => (m.id === updated.id ? { ...updated, sessionCount: mystery.sessionCount } : m))
@@ -107,7 +111,7 @@ export default function MysteriesPage() {
         <CreateMysteryModal
           onClose={() => setShowCreate(false)}
           onCreate={(m) => {
-            setMysteries((prev) => [{ ...m, sessionCount: 0 }, ...prev]);
+            setMysteries((prev) => [{ ...m, sessionCount: 1 }, ...prev]);
           }}
         />
       )}
@@ -122,6 +126,7 @@ function MysteryRow({
   onEdit,
   onCancelEdit,
   onUpdate,
+  onSessionAdded,
 }: {
   mystery: Mystery & { sessionCount: number };
   isKeeper: boolean;
@@ -129,6 +134,7 @@ function MysteryRow({
   onEdit: () => void;
   onCancelEdit: () => void;
   onUpdate: (m: Mystery) => void;
+  onSessionAdded: () => void;
 }) {
   const [form, setForm] = useState({
     title: mystery.title,
@@ -146,6 +152,24 @@ function MysteryRow({
     },
     mystery.title
   );
+
+  const [addingSession, setAddingSession] = useState(false);
+
+  // Mysteries created before the first session was automatic may have none.
+  const handleAddSession = async () => {
+    setAddingSession(true);
+    setError("");
+    try {
+      const date = sundayOnOrBefore(new Date(mystery.createdAt));
+      await addDoc(collection(db, "mysteries", mystery.id, "sessions"), firstSession(date));
+      onSessionAdded();
+      showToast(`Session 1 added (${date})`);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setAddingSession(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -203,6 +227,9 @@ function MysteryRow({
   }
 
   return (
+    <>
+    {/* Outside the link: clicks in the toast would otherwise bubble to it and navigate. */}
+    <ErrorToast error={error} />
     <Link
       href={`/mysteries/${mystery.id}`}
       className={`block p-4 ${STRIPE}`}
@@ -229,6 +256,19 @@ function MysteryRow({
             <p className="text-sm text-muted mb-1">{mystery.description}</p>
           )}
           <p className="text-xs text-muted">{mystery.sessionCount} session{mystery.sessionCount !== 1 ? "s" : ""}</p>
+          {isKeeper && mystery.sessionCount === 0 && (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                handleAddSession();
+              }}
+              disabled={addingSession}
+              className="flex items-center gap-1 mt-2 text-xs border border-border rounded px-2 py-1 hover:bg-surface-hover transition-colors disabled:opacity-50"
+            >
+              {addingSession ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}
+              {addingSession ? "Adding..." : "Add Session 1"}
+            </button>
+          )}
         </div>
         {isKeeper && (
           <button
@@ -243,11 +283,13 @@ function MysteryRow({
         )}
       </div>
     </Link>
+    </>
   );
 }
 
 function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCreate: (m: Mystery) => void }) {
   const [form, setForm] = useState({ title: "", description: "", status: "active" as const });
+  const [sessionDate, setSessionDate] = useState(() => sundayOnOrBefore(new Date()));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const { requestDiscard, discardDialog } = useDiscardGuard(!!(form.title || form.description), onClose, "the new mystery");
@@ -257,11 +299,20 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
       setError("Title is required.");
       return;
     }
+    if (!sessionDate) {
+      setError("First session date is required.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
       const data = { ...form, playerNotes: "", keeperNotes: "", createdAt: Date.now() };
-      const docRef = await addDoc(collection(db, "mysteries"), data);
+      // One batch, so a mystery can't be saved without its first session.
+      const batch = writeBatch(db);
+      const docRef = doc(collection(db, "mysteries"));
+      batch.set(docRef, data);
+      batch.set(doc(collection(db, "mysteries", docRef.id, "sessions")), firstSession(sessionDate));
+      await batch.commit();
       onCreate({ id: docRef.id, ...data });
       onClose();
       showToast("Mystery created");
@@ -300,6 +351,16 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={3}
               placeholder="Brief description of the mystery"
+            />
+          </div>
+          <div>
+            <label htmlFor="first-session-date" className="block text-xs text-muted mb-1">First session date</label>
+            <input
+              id="first-session-date"
+              type="date"
+              value={sessionDate}
+              onChange={(e) => setSessionDate(e.target.value)}
+              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
             />
           </div>
         </div>

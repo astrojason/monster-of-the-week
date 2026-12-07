@@ -38,7 +38,8 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
   const [savingNotes, setSavingNotes] = useState(false);
   const [savingTracker, setSavingTracker] = useState(false);
   const [error, setError] = useState("");
-  const [rolling, setRolling] = useState<keyof Hunter["stats"] | null>(null);
+  // `id` remounts the roller, so clicking a stat again throws again.
+  const [rolling, setRolling] = useState<{ stat: keyof Hunter["stats"]; id: number } | null>(null);
   const [confirmingArchive, setConfirmingArchive] = useState(false);
 
   const isDoomed = hunter.luck >= 7;
@@ -110,7 +111,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
       ...roll,
       hunterId: hunter.id,
       hunterName: hunter.name,
-      stat: rolling,
+      stat: rolling!.stat,
       rolledBy: user!.email!.toLowerCase(),
       rolledAt: Date.now(),
     });
@@ -225,7 +226,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                 <button
                   key={stat}
                   type="button"
-                  onClick={() => setRolling(stat)}
+                  onClick={() => setRolling((previous) => ({ stat, id: (previous?.id ?? 0) + 1 }))}
                   aria-label={`Roll ${stat}`}
                   title={`Roll ${stat}`}
                   className="text-center rounded border border-border hover:border-accent hover:bg-surface-hover transition-colors py-1"
@@ -448,8 +449,9 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
       {rolling && (
         <DiceRoller
           hunterName={hunter.name}
-          stat={rolling}
-          modifier={hunter.stats[rolling]}
+          key={rolling.id}
+          stat={rolling.stat}
+          modifier={hunter.stats[rolling.stat]}
           onRoll={recordRoll}
           onClose={() => setRolling(null)}
         />
