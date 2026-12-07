@@ -267,6 +267,7 @@ describe("AdminPage", () => {
     });
     render(<AdminPage />);
     await userEvent.selectOptions(screen.getByLabelText(/playbook/i), "Chosen");
+    await userEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
 
     await waitFor(() => expect((screen.getByLabelText(/sections json/i) as HTMLTextAreaElement).value).toContain('"fate"'));
   });
@@ -282,6 +283,7 @@ describe("AdminPage", () => {
     });
     render(<AdminPage />);
     await userEvent.selectOptions(screen.getByLabelText(/playbook/i), "Chosen");
+    await userEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
     await waitFor(() => expect((screen.getByLabelText(/sections json/i) as HTMLTextAreaElement).value).toContain('"fate"'));
 
     const textarea = screen.getByLabelText(/sections json/i);
@@ -302,6 +304,7 @@ describe("AdminPage", () => {
     });
     render(<AdminPage />);
     await userEvent.selectOptions(screen.getByLabelText(/playbook/i), "Chosen");
+    await userEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
     await waitFor(() => expect((screen.getByLabelText(/sections json/i) as HTMLTextAreaElement).value).toContain('"fate"'));
 
     const textarea = screen.getByLabelText(/sections json/i);
@@ -331,6 +334,7 @@ describe("AdminPage", () => {
     });
     render(<AdminPage />);
     await userEvent.selectOptions(screen.getByLabelText(/playbook/i), "Chosen");
+    await userEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
     await waitFor(() => expect((screen.getByLabelText(/sections json/i) as HTMLTextAreaElement).value).toContain('"custom"'));
 
     await userEvent.click(screen.getByRole("button", { name: /reset to default/i }));
@@ -367,5 +371,31 @@ describe("AdminPage", () => {
     render(<AdminPage />);
     await userEvent.selectOptions(await screen.findByLabelText("Assign a hunter to amy@example.com"), "h1");
     expect(updateDocMock).toHaveBeenCalledWith("hunters/h1", { playerEmails: { union: "amy@example.com" } });
+  });
+
+  it("shows a playbook as UI by default, and previews unsaved JSON edits", async () => {
+    asKeeper();
+    render(<AdminPage />);
+    await userEvent.selectOptions(screen.getByLabelText(/playbook/i), "Chosen");
+    expect(screen.queryByLabelText(/sections json/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/how you found out/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
+    fireEvent.change(screen.getByLabelText(/sections json/i), {
+      target: { value: JSON.stringify([{ key: "a", label: "My Section", kind: "fields", fields: [] }]) },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "View UI" }));
+    expect(screen.getByText("My Section")).toBeInTheDocument();
+    expect(setDocMock).not.toHaveBeenCalled();
+  });
+
+  it("explains why JSON with the wrong shape can't be shown or saved", async () => {
+    asKeeper();
+    render(<AdminPage />);
+    await userEvent.click(screen.getByRole("button", { name: "Edit JSON" }));
+    fireEvent.change(screen.getByLabelText(/sections json/i), { target: { value: '[{"key":"a"}]' } });
+    await userEvent.click(screen.getByRole("button", { name: /save sections/i }));
+    expect(screen.getByText(/section 1 needs/i)).toBeInTheDocument();
+    expect(setDocMock).not.toHaveBeenCalled();
   });
 });

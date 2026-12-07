@@ -30,14 +30,14 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background text-foreground`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex flex-col bg-background text-foreground`}
       >
         <AuthProvider>
           <Navbar />
-          <main className="container mx-auto px-4 py-6 max-w-7xl">
+          <main className="container mx-auto flex-1 px-4 py-6 max-w-7xl">
             {children}
           </main>
-          <footer className="border-t border-border py-4 mt-4">
+          <footer className="sticky bottom-0 z-40 border-t border-border bg-surface py-2">
             <div className="container mx-auto px-4 max-w-7xl flex justify-end">
               <Link href="/changelog" className="text-xs text-muted hover:text-foreground transition-colors font-mono">
                 v{pkg.version}

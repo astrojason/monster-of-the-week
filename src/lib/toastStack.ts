@@ -4,7 +4,7 @@ export function toastStack(): HTMLElement {
   if (!stack) {
     stack = document.createElement("div");
     stack.id = "toast-stack";
-    stack.className = "fixed bottom-4 right-4 z-[70] flex flex-col items-end gap-2 max-h-[80vh] overflow-y-auto";
+    stack.className = "fixed bottom-14 right-4 z-[70] flex flex-col items-end gap-2 max-h-[80vh] overflow-y-auto";
     document.body.appendChild(stack);
   }
   return stack;

@@ -18,6 +18,9 @@ import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import { AccessRequests } from "@/components/AccessRequests";
 import { HunterAssignments } from "@/components/HunterAssignments";
+import { PlaybookPreview } from "@/components/PlaybookPreview";
+import { PlaybookSectionsEditor } from "@/components/PlaybookSectionsEditor";
+import { cleanSections, parseSections } from "@/lib/parseSections";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { showToast } from "@/lib/toast";
 import { STRIPE } from "@/lib/styles";
@@ -45,6 +48,7 @@ export default function AdminPage() {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [confirmingOverwrite, setConfirmingOverwrite] = useState(false);
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
+  const [optionsView, setOptionsView] = useState<"ui" | "form" | "json">("ui");
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
@@ -86,9 +90,9 @@ export default function AdminPage() {
     setOptionsError("");
     let parsed: PlaybookOptionSection[];
     try {
-      parsed = JSON.parse(sectionsJson);
+      parsed = cleanSections(parseSections(sectionsJson));
     } catch (err) {
-      setOptionsError(`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      setOptionsError(err instanceof Error ? err.message : String(err));
       return;
     }
     setSavingSections(true);
@@ -366,6 +370,35 @@ export default function AdminPage() {
           )}
         </div>
 
+        <div className="flex gap-1 mb-3">
+          {(["ui", "form", "json"] as const).map((view) => (
+            <button
+              key={view}
+              onClick={() => setOptionsView(view)}
+              aria-pressed={optionsView === view}
+              className={`text-sm px-3 py-1.5 rounded-md transition-colors ${
+                optionsView === view
+                  ? "bg-accent/15 text-accent font-medium"
+                  : "text-muted hover:text-foreground hover:bg-surface-hover"
+              }`}
+            >
+              {{ ui: "View UI", form: "Edit UI", json: "Edit JSON" }[view]}
+            </button>
+          ))}
+        </div>
+
+        {optionsView === "ui" ? (
+          <div className="relative min-h-16">
+            {loadingOptions && <BusyOverlay label="Loading…" />}
+            <PlaybookPreview key={selectedPlaybook} json={sectionsJson} />
+          </div>
+        ) : optionsView === "form" ? (
+          <div className="relative min-h-16">
+            {loadingOptions && <BusyOverlay label="Loading…" />}
+            <PlaybookSectionsEditor key={selectedPlaybook} json={sectionsJson} onChange={setSectionsJson} />
+          </div>
+        ) : (
+          <>
         <label htmlFor="options-sections-json" className="block text-xs text-muted mb-1">
           Sections JSON
         </label>
@@ -380,12 +413,13 @@ export default function AdminPage() {
           spellCheck={false}
         />
         </div>
-
-        {optionsError && (
-          <ErrorToast error={optionsError} />
+          </>
         )}
 
+        <ErrorToast error={optionsError} />
+
         <div className="flex gap-3 mt-3">
+          {(optionsView !== "ui" || sectionsDirty) && (
           <button
             onClick={() => (isOverridden ? setConfirmingOverwrite(true) : saveSections())}
             disabled={savingSections || loadingOptions}
@@ -394,6 +428,7 @@ export default function AdminPage() {
             {savingSections ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save Sections
           </button>
+          )}
           <button
             onClick={() => setConfirmingReset(true)}
             disabled={savingSections || !isOverridden}
