@@ -5,13 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import { doc, updateDoc, collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
-import type { Grant, Hunter } from "@/lib/types";
+import type { Grant, Hunter, HunterLink } from "@/lib/types";
 import type { PlaybookOptionValues } from "@/lib/playbookOptions";
 import { PLAYBOOK_LIST } from "@/lib/playbooks";
 import { getEffectiveSections, loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "@/lib/playbookOptionsStore";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useDiscardGuard } from "./useDiscardGuard";
+import { LinksField } from "./LinksField";
+import { cleanLinks } from "@/lib/links";
 import { PlayerEmailsField } from "./PlayerEmailsField";
 import { PlaybookOptionsFields } from "./PlaybookOptionsFields";
 import { X, Loader2, Save } from "lucide-react";
@@ -40,6 +42,7 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
     notes: hunter.notes,
   });
   const [playbookOptions, setPlaybookOptions] = useState<PlaybookOptionValues>(hunter.playbookOptions || {});
+  const [links, setLinks] = useState<HunterLink[]>(hunter.links || []);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [playerGrants, setPlayerGrants] = useState<Grant[]>([]);
@@ -65,7 +68,7 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
       .finally(() => setLoadingOptions(false));
   }, []);
 
-  const snapshot = JSON.stringify([form, playbookOptions]);
+  const snapshot = JSON.stringify([form, playbookOptions, links]);
   const [initialSnapshot] = useState(snapshot);
   const { requestDiscard, discardDialog } = useDiscardGuard(snapshot !== initialSnapshot, onClose, "this hunter");
 
@@ -94,6 +97,7 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
         options: form.options.split(",").map((s) => s.trim()).filter(Boolean),
         playbookOptions,
         notes: form.notes,
+        links: cleanLinks(links),
       };
       if (role === "keeper") {
         updated.playerEmails = form.playerEmails;
@@ -202,6 +206,8 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
           {optionOverridesError && (
             <ErrorToast error={optionOverridesError} />
           )}
+
+          <LinksField links={links} onChange={setLinks} />
 
           <PlaybookOptionsFields sections={playbookSections} values={playbookOptions} onChange={setPlaybookOptions} />
 

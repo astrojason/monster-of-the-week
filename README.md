@@ -8,6 +8,7 @@ A dark-themed campaign tracker for the Monster of the Week TTRPG. Track hunters,
 - **Luck/Harm/Experience Trackers** - Click to toggle boxes, visual alerts for Doomed, Unstable, Dead and Level Up states
 - **Hunter Images** - Upload and manage hunter portraits with client-side compression
 - **Mysteries & Sessions** - Organize your campaign into mysteries with session notes
+- **Links** - Named links on each hunter that open in a new tab
 - **Dice Roller** - Click a stat to roll 2d6 + modifier; the Keeper sees results live
 - **Transcript Rendering** - Upload markdown transcripts and view them formatted in-app
 - **Google Sign-In + Grants** - Real per-person auth via Firebase Auth; a Keeper grants Player or Keeper access to specific Google accounts from an in-app admin screen
@@ -45,7 +46,7 @@ cp .env.local.example .env.local
 
 ### 4. Firestore Security Rules
 
-Deploy the rules in `firestore.rules` (via `firebase deploy --only firestore:rules`, or paste them into Firestore > Rules in the console). They require every reader/writer to be signed in with Google *and* have a matching document in the `grants` collection; a Keeper can additionally write anything, a Player is restricted to specific fields.
+Deploy the rules in `firestore.rules` (via `firebase deploy --only firestore:rules --project <project-id>`, or paste them into Firestore > Rules in the console). They require every reader/writer to be signed in with Google *and* have a matching document in the `grants` collection; a Keeper can additionally write anything, a Player is restricted to specific fields.
 
 > **Storage:** Not required. Images are stored as base64 in Firestore and transcripts are stored as text in session documents.
 

@@ -278,3 +278,14 @@ describe("HunterCard condition badges", () => {
     expect(screen.queryByText("LEVEL UP")).not.toBeInTheDocument();
   });
 });
+
+describe("HunterCard links", () => {
+  it("opens each link in a new tab, for any viewer", () => {
+    authAs("player", "steve@example.com");
+    render(<HunterCard hunter={makeHunter({ links: [{ name: "Playlist", url: "https://example.com/p" }] })} onUpdate={vi.fn()} />);
+    const link = screen.getByRole("link", { name: "Playlist" });
+    expect(link).toHaveAttribute("href", "https://example.com/p");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+});

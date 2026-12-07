@@ -49,7 +49,7 @@ service cloud.firestore {
         email() in resource.data.playerEmails &&
         onlyChanged(
           ['name', 'playbook', 'playedBy', 'stats', 'moves', 'gear', 'options', 'playbookOptions', 'notes',
-           'luck', 'harm', 'experience', 'imageUrl', 'imageData', 'playerNotes']));
+           'links', 'luck', 'harm', 'experience', 'imageUrl', 'imageData', 'playerNotes']));
     }
 
     match /playbookOptionOverrides/{playbookSlug} {

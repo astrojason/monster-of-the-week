@@ -20,7 +20,7 @@ import { errorMessage } from "@/lib/errors";
 import type { Roll } from "@/lib/dice";
 import { STRIPE } from "@/lib/styles";
 import { showToast } from "@/lib/toast";
-import { Sparkles, Edit, User, MessageSquare, Lock, Save, Loader2, Archive, ArchiveRestore } from "lucide-react";
+import { Sparkles, Edit, User, MessageSquare, Lock, Save, Loader2, Archive, ArchiveRestore, ExternalLink } from "lucide-react";
 
 interface HunterCardProps {
   hunter: Hunter;
@@ -294,6 +294,27 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   </span>
                 ))}
               </div>
+            </div>
+          )}
+
+          {(hunter.links || []).length > 0 && (
+            <div className="mb-3">
+              <p className="text-xs text-muted uppercase tracking-wide mb-1">Links</p>
+              <ul className="border border-border rounded">
+                {hunter.links!.map((link, i) => (
+                  <li key={i} className={`text-xs ${STRIPE}`}>
+                    <a
+                      href={link.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 px-2 py-1 text-accent hover:text-accent-hover break-all"
+                    >
+                      {link.name}
+                      <ExternalLink aria-hidden="true" className="w-3 h-3 shrink-0" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 

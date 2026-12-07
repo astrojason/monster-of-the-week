@@ -4,13 +4,15 @@ import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { collection, addDoc, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import type { Grant, Hunter } from "@/lib/types";
+import type { Grant, Hunter, HunterLink } from "@/lib/types";
 import type { PlaybookOptionValues } from "@/lib/playbookOptions";
 import { PLAYBOOK_LIST } from "@/lib/playbooks";
 import { getEffectiveSections, loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "@/lib/playbookOptionsStore";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { useDiscardGuard } from "./useDiscardGuard";
+import { LinksField } from "./LinksField";
+import { cleanLinks } from "@/lib/links";
 import { PlayerEmailsField } from "./PlayerEmailsField";
 import { PlaybookOptionsFields } from "./PlaybookOptionsFields";
 import { X, Loader2, Plus } from "lucide-react";
@@ -37,6 +39,7 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
     notes: "",
   });
   const [playbookOptions, setPlaybookOptions] = useState<PlaybookOptionValues>({});
+  const [links, setLinks] = useState<HunterLink[]>([]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [playerGrants, setPlayerGrants] = useState<Grant[]>([]);
@@ -58,7 +61,7 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
       .finally(() => setLoadingOptions(false));
   }, []);
 
-  const snapshot = JSON.stringify([form, playbookOptions]);
+  const snapshot = JSON.stringify([form, playbookOptions, links]);
   const [initialSnapshot] = useState(snapshot);
   const { requestDiscard, discardDialog } = useDiscardGuard(snapshot !== initialSnapshot, onClose, "the new hunter");
 
@@ -94,6 +97,7 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
         harm: 0,
         experience: 0,
         notes: form.notes,
+        links: cleanLinks(links),
         playerNotes: "",
         keeperNotes: "",
         imageUrl: "",
@@ -210,6 +214,8 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
           {optionOverridesError && (
             <ErrorToast error={optionOverridesError} />
           )}
+
+          <LinksField links={links} onChange={setLinks} />
 
           <PlaybookOptionsFields sections={playbookSections} values={playbookOptions} onChange={setPlaybookOptions} />
 

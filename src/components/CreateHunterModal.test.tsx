@@ -148,3 +148,19 @@ describe("CreateHunterModal account assignment", () => {
     expect(within(group).getByRole("button", { name: "steve@example.com" })).toBeInTheDocument();
   });
 });
+
+describe("CreateHunterModal links", () => {
+  it("saves a named link with the new hunter", async () => {
+    addDocMock.mockReset();
+    addDocMock.mockResolvedValue({ id: "new-hunter" });
+    getDocsMock.mockResolvedValue({ docs: [] });
+    render(<CreateHunterModal onClose={vi.fn()} onCreate={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText(/^name \*/i), "Alma");
+    await userEvent.type(screen.getByLabelText(/played by \*/i), "Steve");
+    await userEvent.click(screen.getByRole("button", { name: "Add link" }));
+    await userEvent.type(screen.getByLabelText("Link 1 name"), "Playlist");
+    await userEvent.type(screen.getByLabelText("Link 1 target"), "example.com/p");
+    await userEvent.click(screen.getByRole("button", { name: /create hunter/i }));
+    expect(addDocMock.mock.calls[0][1].links).toEqual([{ name: "Playlist", url: "https://example.com/p" }]);
+  });
+});

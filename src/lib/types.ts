@@ -8,6 +8,11 @@ export interface HunterStats {
   weird: number;
 }
 
+export interface HunterLink {
+  name: string;
+  url: string;
+}
+
 export interface Hunter {
   id: string;
   name: string;
@@ -28,6 +33,7 @@ export interface Hunter {
   imageData: string;
   playerEmails: string[];
   archived?: boolean;
+  links?: HunterLink[];
 }
 
 export interface RollRecord {
