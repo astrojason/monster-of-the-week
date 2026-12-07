@@ -1,0 +1,58 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import type { RollRecord } from "@/lib/types";
+import { STRIPE } from "@/lib/styles";
+import { Loader2 } from "lucide-react";
+import { ErrorToast } from "./ErrorToast";
+
+const COLORS = { success: "text-success", mixed: "text-warning", miss: "text-danger" };
+
+/** The Keeper's live view of the latest rolls. */
+export function RollFeed() {
+  const [rolls, setRolls] = useState<RollRecord[] | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, "rolls"), orderBy("rolledAt", "desc"), limit(20)),
+        (snap) => setRolls(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as RollRecord)),
+        (err) => setError(err.message)
+      ),
+    []
+  );
+
+  return (
+    <section aria-label="Recent rolls" className="bg-surface border border-border rounded-lg mb-6">
+      <h2 className="text-sm font-medium px-3 py-2 border-b border-border">Recent rolls</h2>
+      <ErrorToast error={error} />
+      {error ? (
+        <p className="text-sm text-muted px-3 py-3">Could not load rolls.</p>
+      ) : rolls === null ? (
+        <div role="status" aria-label="Loading rolls" className="px-3 py-3">
+          <Loader2 className="w-4 h-4 animate-spin text-accent" />
+        </div>
+      ) : rolls.length === 0 ? (
+        <p className="text-sm text-muted px-3 py-3">No rolls yet.</p>
+      ) : (
+        <ul className="max-h-48 overflow-y-auto">
+          {rolls.map((r) => (
+            <li key={r.id} className={`flex items-center gap-3 px-3 py-1.5 text-sm ${STRIPE}`}>
+              <span className={`w-8 font-bold ${COLORS[r.outcome]}`}>{r.total}</span>
+              <span className="flex-1">
+                {r.hunterName} rolled <span className="capitalize">{r.stat}</span>
+                <span className="text-xs text-muted ml-2">
+                  ({r.dice.join(" + ")} {r.modifier >= 0 ? "+" : "-"} {Math.abs(r.modifier)}) by {r.rolledBy}
+                </span>
+              </span>
+              <time className="text-xs text-muted">{new Date(r.rolledAt).toLocaleString()}</time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

@@ -140,6 +140,7 @@ describe("CreateHunterModal account assignment", () => {
     ).toBeInTheDocument();
 
     await userEvent.click(within(group).getByRole("button", { name: /remove steve@example.com/i }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove player" }));
     expect(
       within(group).queryByRole("button", { name: /remove steve@example.com/i })
     ).not.toBeInTheDocument();

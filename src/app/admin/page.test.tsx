@@ -12,6 +12,9 @@ const getDocsMock = vi.fn();
 const setDocMock = vi.fn();
 const deleteDocMock = vi.fn();
 const updateDocMock = vi.fn();
+const batchSetMock = vi.fn();
+const batchDeleteMock = vi.fn();
+const batchCommitMock = vi.fn();
 
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn((_db, ...segments) => segments.join("/")),
@@ -20,6 +23,9 @@ vi.mock("firebase/firestore", () => ({
   setDoc: (...args: unknown[]) => setDocMock(...args),
   deleteDoc: (...args: unknown[]) => deleteDocMock(...args),
   updateDoc: (...args: unknown[]) => updateDocMock(...args),
+  writeBatch: () => ({ set: batchSetMock, delete: batchDeleteMock, commit: batchCommitMock }),
+  arrayUnion: (value: string) => ({ union: value }),
+  arrayRemove: (value: string) => ({ remove: value }),
   orderBy: vi.fn(),
   query: vi.fn((...args: unknown[]) => args),
 }));
@@ -37,6 +43,33 @@ function grantsSnap(rows: { id: string; role: string; name?: string }[]) {
   };
 }
 
+function asKeeper() {
+  mockedUseAuth.mockReturnValue({
+    user: { email: "keeper@example.com" } as never,
+    role: "keeper",
+    status: "authorized",
+    error: "",
+    signIn: vi.fn(),
+    logout: vi.fn(),
+  });
+}
+
+function mockData({ grants = [], requests = [], hunters = [] }: {
+  grants?: { id: string; role: string; name?: string }[];
+  requests?: { email: string; name: string }[];
+  hunters?: { id: string; name: string; playerEmails: string[] }[];
+}) {
+  getDocsMock.mockImplementation((arg: unknown) => {
+    const path = Array.isArray(arg) ? arg[0] : arg;
+    if (path === "grants") return Promise.resolve(grantsSnap(grants));
+    if (path === "accessRequests")
+      return Promise.resolve({ docs: requests.map((r) => ({ id: r.email, data: () => ({ ...r, requestedAt: 0 }) })) });
+    if (path === "hunters")
+      return Promise.resolve({ docs: hunters.map(({ id, ...h }) => ({ id, data: () => h })) });
+    return Promise.resolve({ docs: [] });
+  });
+}
+
 describe("AdminPage", () => {
   beforeEach(() => {
     mockedUseAuth.mockReset();
@@ -44,6 +77,9 @@ describe("AdminPage", () => {
     setDocMock.mockReset();
     deleteDocMock.mockReset();
     updateDocMock.mockReset();
+    batchSetMock.mockReset();
+    batchDeleteMock.mockReset();
+    batchCommitMock.mockReset();
     getDocsMock.mockResolvedValue(grantsSnap([]));
     setDocMock.mockResolvedValue(undefined);
     updateDocMock.mockResolvedValue(undefined);
@@ -96,9 +132,7 @@ describe("AdminPage", () => {
   });
 
   it("shows a granted player's name instead of their email when known", async () => {
-    getDocsMock.mockResolvedValue(
-      grantsSnap([{ id: "a@example.com", role: "keeper", name: "Ada Keeper" }])
-    );
+    mockData({ grants: [{ id: "a@example.com", role: "keeper", name: "Ada Keeper" }] });
     mockedUseAuth.mockReturnValue({
       user: { email: "keeper@example.com" } as never,
       role: "keeper",
@@ -112,79 +146,68 @@ describe("AdminPage", () => {
     expect(screen.queryByText("a@example.com")).not.toBeInTheDocument();
   });
 
-  it("adds a grant with setDoc using the lowercased email as the doc id", async () => {
-    mockedUseAuth.mockReturnValue({
-      user: { email: "keeper@example.com" } as never,
-      role: "keeper",
-      status: "authorized",
-      error: "",
-      signIn: vi.fn(),
-      logout: vi.fn(),
-    });
+  it("has no manual email entry", async () => {
+    asKeeper();
     render(<AdminPage />);
-    await waitFor(() => expect(getDocsMock).toHaveBeenCalled());
-
-    await userEvent.type(screen.getByLabelText(/email/i), "New.Player@Example.com");
-    await userEvent.click(screen.getByRole("button", { name: /add/i }));
-
-    await waitFor(() => expect(setDocMock).toHaveBeenCalled());
-    expect(setDocMock).toHaveBeenCalledWith(
-      "grants/new.player@example.com",
-      expect.objectContaining({
-        email: "new.player@example.com",
-        role: "player",
-        addedBy: "keeper@example.com",
-      })
-    );
+    await waitFor(() => expect(screen.getByText(/nobody is waiting/i)).toBeInTheDocument());
+    expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
   });
 
-  it("includes a keeper-typed name and marks it keeper-set when adding a grant", async () => {
-    mockedUseAuth.mockReturnValue({
-      user: { email: "keeper@example.com" } as never,
-      role: "keeper",
-      status: "authorized",
-      error: "",
-      signIn: vi.fn(),
-      logout: vi.fn(),
-    });
+  it("approves a waiting person, creating the grant and clearing the request", async () => {
+    mockData({ requests: [{ email: "new@example.com", name: "New Person" }] });
+    asKeeper();
     render(<AdminPage />);
-    await waitFor(() => expect(getDocsMock).toHaveBeenCalled());
-
-    await userEvent.type(screen.getByLabelText(/email/i), "new.player@example.com");
-    await userEvent.type(screen.getByLabelText(/^name/i), "New Player");
-    await userEvent.click(screen.getByRole("button", { name: /add/i }));
-
-    await waitFor(() => expect(setDocMock).toHaveBeenCalled());
-    expect(setDocMock).toHaveBeenCalledWith(
-      "grants/new.player@example.com",
-      expect.objectContaining({ name: "New Player", nameSetByKeeper: true })
+    await userEvent.click(await screen.findByRole("button", { name: "Approve new@example.com" }));
+    expect(batchSetMock).toHaveBeenCalledWith(
+      "grants/new@example.com",
+      expect.objectContaining({ email: "new@example.com", role: "player", name: "New Person", addedBy: "keeper@example.com" })
     );
+    expect(batchDeleteMock).toHaveBeenCalledWith("accessRequests/new@example.com");
+    expect(batchCommitMock).toHaveBeenCalled();
   });
 
-  it("leaves a new grant's name unset (and unlocked) when no name is typed", async () => {
-    mockedUseAuth.mockReturnValue({
-      user: { email: "keeper@example.com" } as never,
-      role: "keeper",
-      status: "authorized",
-      error: "",
-      signIn: vi.fn(),
-      logout: vi.fn(),
-    });
+  it("asks before dismissing a request", async () => {
+    mockData({ requests: [{ email: "new@example.com", name: "New Person" }] });
+    asKeeper();
     render(<AdminPage />);
-    await waitFor(() => expect(getDocsMock).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole("button", { name: "Dismiss request from new@example.com" }));
+    expect(deleteDocMock).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss request" }));
+    expect(deleteDocMock).toHaveBeenCalledWith("accessRequests/new@example.com");
+  });
 
-    await userEvent.type(screen.getByLabelText(/email/i), "new.player@example.com");
-    await userEvent.click(screen.getByRole("button", { name: /add/i }));
+  it("asks before removing access", async () => {
+    mockData({ grants: [{ id: "steve@example.com", role: "player" }] });
+    asKeeper();
+    render(<AdminPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Remove access for steve@example.com" }));
+    expect(deleteDocMock).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Remove access" }));
+    expect(deleteDocMock).toHaveBeenCalledWith("grants/steve@example.com");
+  });
 
-    await waitFor(() => expect(setDocMock).toHaveBeenCalled());
-    expect(setDocMock).toHaveBeenCalledWith(
-      "grants/new.player@example.com",
-      expect.objectContaining({ name: "", nameSetByKeeper: false })
-    );
+  it("assigns several hunters to one user, and confirms before unassigning", async () => {
+    mockData({
+      grants: [{ id: "steve@example.com", role: "player" }],
+      hunters: [
+        { id: "h1", name: "Alma", playerEmails: ["steve@example.com"] },
+        { id: "h2", name: "Boone", playerEmails: [] },
+      ],
+    });
+    asKeeper();
+    render(<AdminPage />);
+
+    await userEvent.selectOptions(await screen.findByLabelText("Assign a hunter to steve@example.com"), "h2");
+    expect(updateDocMock).toHaveBeenCalledWith("hunters/h2", { playerEmails: { union: "steve@example.com" } });
+
+    await userEvent.click(screen.getByRole("button", { name: "Unassign Alma from steve@example.com" }));
+    expect(updateDocMock).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Unassign" }));
+    expect(updateDocMock).toHaveBeenCalledWith("hunters/h1", { playerEmails: { remove: "steve@example.com" } });
   });
 
   it("lets the keeper edit an existing grant's name inline", async () => {
-    getDocsMock.mockResolvedValue(grantsSnap([{ id: "steve@example.com", role: "player" }]));
+    mockData({ grants: [{ id: "steve@example.com", role: "player" }] });
     mockedUseAuth.mockReturnValue({
       user: { email: "keeper@example.com" } as never,
       role: "keeper",
@@ -209,9 +232,7 @@ describe("AdminPage", () => {
   });
 
   it("unlocks the name when the keeper clears it via inline edit", async () => {
-    getDocsMock.mockResolvedValue(
-      grantsSnap([{ id: "steve@example.com", role: "player", name: "Steve Smith" }])
-    );
+    mockData({ grants: [{ id: "steve@example.com", role: "player", name: "Steve Smith" }] });
     mockedUseAuth.mockReturnValue({
       user: { email: "keeper@example.com" } as never,
       role: "keeper",
@@ -314,6 +335,9 @@ describe("AdminPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /reset to default/i }));
 
+    expect(deleteDocMock).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Reset sections" }));
+
     await waitFor(() => expect(deleteDocMock).toHaveBeenCalledWith("playbookOptionOverrides/chosen"));
     await waitFor(() => expect((screen.getByLabelText(/sections json/i) as HTMLTextAreaElement).value).toContain('"fate"'));
   });
@@ -332,5 +356,16 @@ describe("AdminPage", () => {
     await waitFor(() =>
       expect(screen.getAllByText("permission denied on grants").length).toBeGreaterThan(0)
     );
+  });
+
+  it("lets a second user be assigned a hunter someone else already has", async () => {
+    mockData({
+      grants: [{ id: "amy@example.com", role: "player" }],
+      hunters: [{ id: "h1", name: "Alma", playerEmails: ["steve@example.com"] }],
+    });
+    asKeeper();
+    render(<AdminPage />);
+    await userEvent.selectOptions(await screen.findByLabelText("Assign a hunter to amy@example.com"), "h1");
+    expect(updateDocMock).toHaveBeenCalledWith("hunters/h1", { playerEmails: { union: "amy@example.com" } });
   });
 });

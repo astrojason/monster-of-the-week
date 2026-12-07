@@ -1,19 +1,26 @@
 "use client";
 
+import { ErrorToast } from "@/components/ErrorToast";
 import { useState, useRef } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Camera, Upload, X } from "lucide-react";
+import { Camera, Loader2, Upload, X } from "lucide-react";
 import imageCompression from "browser-image-compression";
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { BusyOverlay } from "./BusyOverlay";
 
 interface ImageUploadProps {
   hunterId: string;
+  hasImage?: boolean;
   onUploaded: (dataUrl: string) => void;
 }
 
-export function ImageUpload({ hunterId, onUploaded }: ImageUploadProps) {
+export function ImageUpload({ hunterId, hasImage = false, onUploaded }: ImageUploadProps) {
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const dataUrlRef = useRef<string>("");
@@ -28,6 +35,8 @@ export function ImageUpload({ hunterId, onUploaded }: ImageUploadProps) {
       useWebWorker: true,
     };
 
+    setProcessing(true);
+    setError("");
     try {
       const compressed = await imageCompression(file, options);
       const reader = new FileReader();
@@ -38,8 +47,10 @@ export function ImageUpload({ hunterId, onUploaded }: ImageUploadProps) {
         setShowModal(true);
       };
       reader.readAsDataURL(compressed);
-    } catch {
-      alert("Failed to process image. Try a different file.");
+    } catch (err) {
+      setError(`Failed to process image: ${errorMessage(err)}`);
+    } finally {
+      setProcessing(false);
     }
 
     if (fileRef.current) fileRef.current.value = "";
@@ -48,6 +59,7 @@ export function ImageUpload({ hunterId, onUploaded }: ImageUploadProps) {
   const handleUpload = async () => {
     if (!dataUrlRef.current) return;
     setSaving(true);
+    setError("");
 
     try {
       await updateDoc(doc(db, "hunters", hunterId), {
@@ -57,9 +69,9 @@ export function ImageUpload({ hunterId, onUploaded }: ImageUploadProps) {
       setShowModal(false);
       setPreview(null);
       dataUrlRef.current = "";
+      showToast("Image saved");
     } catch (err) {
-      console.error("Save error:", err);
-      alert("Failed to save image. Please try again.");
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -80,6 +92,8 @@ export function ImageUpload({ hunterId, onUploaded }: ImageUploadProps) {
       >
         <Camera className="w-4 h-4" />
       </button>
+      {processing && <BusyOverlay label="Processing image…" />}
+      {!showModal && <ErrorToast error={error} />}
       <input
         ref={fileRef}
         type="file"
@@ -102,13 +116,17 @@ export function ImageUpload({ hunterId, onUploaded }: ImageUploadProps) {
                 <img src={preview} alt="Preview" className="w-full h-full object-cover" />
               </div>
             )}
+            <ErrorToast error={error} />
+            {hasImage && (
+              <p className="text-sm text-warning mb-3">This permanently replaces the current portrait.</p>
+            )}
             <button
               onClick={handleUpload}
               disabled={saving}
               className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white rounded-md py-2 text-sm font-medium transition-colors disabled:opacity-50"
             >
-              <Upload className="w-4 h-4" />
-              {saving ? "Saving..." : "Save Image"}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {saving ? "Saving..." : hasImage ? "Replace Image" : "Save Image"}
             </button>
           </div>
         </div>

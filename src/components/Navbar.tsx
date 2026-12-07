@@ -1,13 +1,16 @@
 "use client";
 
+import { useBusy } from "@/lib/useBusy";
+import { ErrorToast } from "@/components/ErrorToast";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { Skull, BookOpen, LogOut, Shield, User, Crosshair, Users } from "lucide-react";
+import { Skull, BookOpen, LogOut, Shield, User, Crosshair, Users, Loader2 } from "lucide-react";
 
 export function Navbar() {
   const { role, status, error, logout } = useAuth();
   const pathname = usePathname();
+  const { busy, run } = useBusy();
 
   if (status !== "authorized") return null;
 
@@ -68,22 +71,17 @@ export function Navbar() {
               {role === "keeper" ? "Keeper" : "Player"}
             </span>
             <button
-              onClick={() => logout()}
+              onClick={() => run(logout)}
+              disabled={busy}
               className="flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors"
             >
-              <LogOut className="w-3 h-3" />
-              Logout
+              {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <LogOut className="w-3 h-3" />}
+              {busy ? "Signing out…" : "Logout"}
             </button>
           </div>
         </div>
       </nav>
-      {error && (
-        <div className="border-b border-danger/30 bg-danger/10 px-4 py-2">
-          <pre className="container mx-auto max-w-7xl text-danger text-xs whitespace-pre-wrap break-words select-all">
-            {error}
-          </pre>
-        </div>
-      )}
+      <ErrorToast error={error} />
     </>
   );
 }

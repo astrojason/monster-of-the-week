@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { AuthProvider } from "@/lib/auth";
 import { Navbar } from "@/components/Navbar";
+import { Toaster } from "@/components/Toaster";
 import pkg from "../../package.json";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
               </Link>
             </div>
           </footer>
+          <Toaster />
         </AuthProvider>
       </body>
     </html>

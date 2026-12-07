@@ -1,7 +1,10 @@
 "use client";
 
+import { ErrorToast } from "@/components/ErrorToast";
 import { useState } from "react";
 import type { Grant } from "@/lib/types";
+import { STRIPE } from "@/lib/styles";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { X } from "lucide-react";
 
 interface PlayerEmailsFieldProps {
@@ -21,6 +24,8 @@ export function PlayerEmailsField({ emails, onChange, playerGrants, grantsError 
     setInput("");
   };
 
+  const [removing, setRemoving] = useState<string | null>(null);
+
   const removeEmail = (email: string) => {
     onChange(emails.filter((e) => e !== email));
   };
@@ -38,12 +43,12 @@ export function PlayerEmailsField({ emails, onChange, playerGrants, grantsError 
           {emails.map((email) => (
             <li
               key={email}
-              className="flex items-center justify-between bg-background border border-border rounded px-2 py-1 text-sm"
+              className={`flex items-center justify-between rounded px-2 py-1 text-sm ${STRIPE}`}
             >
               <span>{labelFor(email)}</span>
               <button
                 type="button"
-                onClick={() => removeEmail(email)}
+                onClick={() => setRemoving(email)}
                 aria-label={`Remove ${email}`}
                 className="text-muted hover:text-danger"
               >
@@ -98,9 +103,16 @@ export function PlayerEmailsField({ emails, onChange, playerGrants, grantsError 
         You can type any email, even before granting them access.
       </p>
       {grantsError && (
-        <pre className="text-danger text-xs bg-surface border border-border rounded p-2 mt-1 whitespace-pre-wrap break-words select-all">
-          {grantsError}
-        </pre>
+        <ErrorToast error={grantsError} />
+      )}
+      {removing && (
+        <ConfirmDialog
+          title="Remove player"
+          message={`${labelFor(removing)} will no longer be able to edit this hunter once you save.`}
+          confirmLabel="Remove player"
+          onClose={() => setRemoving(null)}
+          onConfirm={async () => removeEmail(removing)}
+        />
       )}
     </fieldset>
   );

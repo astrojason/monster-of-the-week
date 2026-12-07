@@ -1,5 +1,8 @@
 "use client";
 
+import { ErrorToast } from "@/components/ErrorToast";
+import { BusyOverlay } from "@/components/BusyOverlay";
+import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { useEffect, useMemo, useState } from "react";
 import {
   collection,
@@ -8,13 +11,17 @@ import {
   getDocs,
   orderBy,
   query,
-  setDoc,
   updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
-import type { Grant } from "@/lib/types";
+import { AccessRequests } from "@/components/AccessRequests";
+import { HunterAssignments } from "@/components/HunterAssignments";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { showToast } from "@/lib/toast";
+import { STRIPE } from "@/lib/styles";
+import type { AccessRequest, Hunter, Grant } from "@/lib/types";
 import { PLAYBOOK_LIST, playbookSlug } from "@/lib/playbooks";
 import type { PlaybookOptionSection } from "@/lib/playbookOptions";
 import {
@@ -25,17 +32,20 @@ import {
   savePlaybookOptionOverride,
   type PlaybookOptionOverrides,
 } from "@/lib/playbookOptionsStore";
-import { Loader2, Pencil, Plus, Save, Shield, Trash2, User, Users, X } from "lucide-react";
+import { Loader2, Pencil, Save, Shield, Trash2, User, Users, X } from "lucide-react";
 
 export default function AdminPage() {
   const { status, role, user } = useAuth();
   const [grants, setGrants] = useState<Grant[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [newRole, setNewRole] = useState<"player" | "keeper">("player");
-  const [saving, setSaving] = useState(false);
+  const [requests, setRequests] = useState<AccessRequest[]>([]);
+  const [hunters, setHunters] = useState<Hunter[]>([]);
+  const [removingGrant, setRemovingGrant] = useState<Grant | null>(null);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [confirmingOverwrite, setConfirmingOverwrite] = useState(false);
+  const [switchingTo, setSwitchingTo] = useState<string | null>(null);
+  const [loadingOptions, setLoadingOptions] = useState(true);
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
@@ -51,7 +61,8 @@ export default function AdminPage() {
     loadGrants();
     loadPlaybookOptionOverrides()
       .then(setOptionOverrides)
-      .catch((err) => setOptionsError(err instanceof Error ? err.message : String(err)));
+      .catch((err) => setOptionsError(err instanceof Error ? err.message : String(err)))
+      .finally(() => setLoadingOptions(false));
   }, [status, role]);
 
   const effectiveSections = useMemo(
@@ -64,6 +75,12 @@ export default function AdminPage() {
   }, [effectiveSections]);
 
   const isOverridden = !!optionOverrides[playbookSlug(selectedPlaybook)];
+  const sectionsDirty = sectionsJson !== "" && sectionsJson !== JSON.stringify(effectiveSections, null, 2);
+  const nameGuard = useDiscardGuard(
+    nameDraft !== (grants.find((g) => g.email === editingEmail)?.name || ""),
+    () => setEditingEmail(null),
+    "this name"
+  );
 
   const saveSections = async () => {
     setOptionsError("");
@@ -81,6 +98,7 @@ export default function AdminPage() {
         ...prev,
         [playbookSlug(selectedPlaybook)]: parsed,
       }));
+      showToast("Sections saved");
     } catch (err) {
       setOptionsError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -90,28 +108,27 @@ export default function AdminPage() {
 
   const resetSections = async () => {
     setOptionsError("");
-    setSavingSections(true);
-    try {
-      await resetPlaybookOptionOverride(selectedPlaybook);
-      setOptionOverrides((prev) => {
-        const next = { ...prev };
-        delete next[playbookSlug(selectedPlaybook)];
-        return next;
-      });
-      setSectionsJson(JSON.stringify(getDefaultSections(selectedPlaybook), null, 2));
-    } catch (err) {
-      setOptionsError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSavingSections(false);
-    }
+    await resetPlaybookOptionOverride(selectedPlaybook);
+    setOptionOverrides((prev) => {
+      const next = { ...prev };
+      delete next[playbookSlug(selectedPlaybook)];
+      return next;
+    });
+    setSectionsJson(JSON.stringify(getDefaultSections(selectedPlaybook), null, 2));
+    showToast("Sections reset to default");
   };
 
   const loadGrants = async () => {
     setError("");
     try {
-      const q = query(collection(db, "grants"), orderBy("email"));
-      const snap = await getDocs(q);
-      setGrants(snap.docs.map((d) => d.data() as Grant));
+      const [grantSnap, requestSnap, hunterSnap] = await Promise.all([
+        getDocs(query(collection(db, "grants"), orderBy("email"))),
+        getDocs(query(collection(db, "accessRequests"), orderBy("requestedAt"))),
+        getDocs(query(collection(db, "hunters"), orderBy("name"))),
+      ]);
+      setGrants(grantSnap.docs.map((d) => d.data() as Grant));
+      setRequests(requestSnap.docs.map((d) => d.data() as AccessRequest));
+      setHunters(hunterSnap.docs.map((d) => ({ id: d.id, ...d.data() }) as Hunter));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -119,41 +136,20 @@ export default function AdminPage() {
     }
   };
 
-  const addGrant = async () => {
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail) return;
-    setSaving(true);
-    setError("");
-    try {
-      const trimmedName = name.trim();
-      const grant: Grant = {
-        email: normalizedEmail,
-        role: newRole,
-        addedAt: Date.now(),
-        addedBy: user?.email ?? "",
-        name: trimmedName,
-        nameSetByKeeper: !!trimmedName,
-      };
-      await setDoc(doc(db, "grants", normalizedEmail), grant);
-      setGrants((prev) => [...prev.filter((g) => g.email !== normalizedEmail), grant].sort((a, b) => a.email.localeCompare(b.email)));
-      setEmail("");
-      setName("");
-      setNewRole("player");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
-    }
+  const removeGrant = async (grantEmail: string) => {
+    await deleteDoc(doc(db, "grants", grantEmail));
+    setGrants((prev) => prev.filter((g) => g.email !== grantEmail));
+    showToast("Access removed");
   };
 
-  const removeGrant = async (grantEmail: string) => {
-    setError("");
-    try {
-      await deleteDoc(doc(db, "grants", grantEmail));
-      setGrants((prev) => prev.filter((g) => g.email !== grantEmail));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
+  const assignmentChanged = (hunterId: string, email: string, assigned: boolean) => {
+    setHunters((prev) =>
+      prev.map((h) => {
+        if (h.id !== hunterId) return h;
+        const others = (h.playerEmails || []).filter((e) => e !== email);
+        return { ...h, playerEmails: assigned ? [...others, email] : others };
+      })
+    );
   };
 
   const startEditingName = (grant: Grant) => {
@@ -170,6 +166,7 @@ export default function AdminPage() {
       await updateDoc(doc(db, "grants", grantEmail), update);
       setGrants((prev) => prev.map((g) => (g.email === grantEmail ? { ...g, ...update } : g)));
       setEditingEmail(null);
+      showToast("Name saved");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -195,64 +192,26 @@ export default function AdminPage() {
       </div>
 
       <div className="bg-surface border border-border rounded-lg p-4 mb-6">
-        <h2 className="text-sm font-medium mb-3">Grant access</h2>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1">
-            <label htmlFor="grant-email" className="block text-xs text-muted mb-1">
-              Email
-            </label>
-            <input
-              id="grant-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              placeholder="player@example.com"
-            />
-          </div>
-          <div className="flex-1">
-            <label htmlFor="grant-name" className="block text-xs text-muted mb-1">
-              Name (optional)
-            </label>
-            <input
-              id="grant-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              placeholder="Steve Smith"
-            />
-          </div>
-          <div>
-            <label htmlFor="grant-role" className="block text-xs text-muted mb-1">
-              Role
-            </label>
-            <select
-              id="grant-role"
-              value={newRole}
-              onChange={(e) => setNewRole(e.target.value as "player" | "keeper")}
-              className="bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-            >
-              <option value="player">Player</option>
-              <option value="keeper">Keeper</option>
-            </select>
-          </div>
-          <div className="flex items-end">
-            <button
-              onClick={addGrant}
-              disabled={saving || !email.trim()}
-              className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              Add
-            </button>
-          </div>
-        </div>
+        <h2 className="text-sm font-medium mb-3">Waiting for access</h2>
+        {loading ? (
+          <Loader2 className="w-5 h-5 animate-spin text-accent" />
+        ) : error && requests.length === 0 ? (
+          <p className="text-sm text-muted">Could not load requests.</p>
+        ) : (
+          <AccessRequests
+            requests={requests.filter((r) => !grants.some((g) => g.email === r.email))}
+            addedBy={user?.email ?? ""}
+            onApproved={(grant) => {
+              setGrants((prev) => [...prev, grant].sort((a, b) => a.email.localeCompare(b.email)));
+              setRequests((prev) => prev.filter((r) => r.email !== grant.email));
+            }}
+            onDismissed={(email) => setRequests((prev) => prev.filter((r) => r.email !== email))}
+          />
+        )}
       </div>
 
       {error && (
-        <pre className="text-danger text-xs bg-surface border border-border rounded p-3 mb-6 whitespace-pre-wrap break-words select-all">
-          {error}
-        </pre>
+        <ErrorToast error={error} />
       )}
 
       {loading ? (
@@ -260,14 +219,15 @@ export default function AdminPage() {
           <Loader2 className="w-6 h-6 animate-spin text-accent" />
         </div>
       ) : grants.length === 0 ? (
-        <p className="text-center text-muted py-12">No grants yet.</p>
+        <p className="text-center text-muted py-12">{error ? "Could not load access." : "No grants yet."}</p>
       ) : (
-        <div className="space-y-2">
+        <div className="border border-border rounded-lg overflow-hidden">
           {grants.map((grant) => (
             <div
               key={grant.email}
-              className="flex items-center justify-between bg-surface border border-border rounded-lg px-4 py-3"
+              className={`px-4 py-3 ${STRIPE}`}
             >
+              <div className="flex items-center justify-between">
               {editingEmail === grant.email ? (
                 <div className="flex items-center gap-2 flex-1">
                   <label htmlFor={`edit-name-${grant.email}`} className="sr-only">
@@ -290,7 +250,7 @@ export default function AdminPage() {
                     Save
                   </button>
                   <button
-                    onClick={() => setEditingEmail(null)}
+                    onClick={nameGuard.requestDiscard}
                     className="text-muted hover:text-foreground p-1"
                     aria-label="Cancel editing name"
                   >
@@ -317,7 +277,8 @@ export default function AdminPage() {
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => removeGrant(grant.email)}
+                      onClick={() => setRemovingGrant(grant)}
+                      aria-label={`Remove access for ${grant.email}`}
                       className="text-muted hover:text-danger transition-colors p-1"
                       title="Remove access"
                     >
@@ -326,9 +287,49 @@ export default function AdminPage() {
                   </div>
                 </>
               )}
+              </div>
+              <HunterAssignments email={grant.email} hunters={hunters} onChange={assignmentChanged} />
             </div>
           ))}
         </div>
+      )}
+
+      {removingGrant && (
+        <ConfirmDialog
+          title="Remove access"
+          message={`${removingGrant.name || removingGrant.email} will no longer be able to use the app.`}
+          confirmLabel="Remove access"
+          onClose={() => setRemovingGrant(null)}
+          onConfirm={() => removeGrant(removingGrant.email)}
+        />
+      )}
+      {nameGuard.discardDialog}
+      {confirmingOverwrite && (
+        <ConfirmDialog
+          title="Overwrite playbook options"
+          message={`The previously saved sections for ${selectedPlaybook} will be replaced.`}
+          confirmLabel="Overwrite"
+          onClose={() => setConfirmingOverwrite(false)}
+          onConfirm={saveSections}
+        />
+      )}
+      {switchingTo && (
+        <ConfirmDialog
+          title="Discard changes"
+          message={`Your unsaved edits to ${selectedPlaybook} will be lost.`}
+          confirmLabel="Discard"
+          onClose={() => setSwitchingTo(null)}
+          onConfirm={async () => setSelectedPlaybook(switchingTo)}
+        />
+      )}
+      {confirmingReset && (
+        <ConfirmDialog
+          title="Reset playbook options"
+          message={`Your edited sections for ${selectedPlaybook} will be permanently lost.`}
+          confirmLabel="Reset sections"
+          onClose={() => setConfirmingReset(false)}
+          onConfirm={resetSections}
+        />
       )}
 
       <div className="flex items-center gap-2 mt-10 mb-6">
@@ -350,7 +351,7 @@ export default function AdminPage() {
             <select
               id="options-playbook"
               value={selectedPlaybook}
-              onChange={(e) => setSelectedPlaybook(e.target.value)}
+              onChange={(e) => (sectionsDirty ? setSwitchingTo(e.target.value) : setSelectedPlaybook(e.target.value))}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
             >
               {PLAYBOOK_LIST.map((p) => (
@@ -368,6 +369,8 @@ export default function AdminPage() {
         <label htmlFor="options-sections-json" className="block text-xs text-muted mb-1">
           Sections JSON
         </label>
+        <div className="relative">
+        {loadingOptions && <BusyOverlay label="Loading…" />}
         <textarea
           id="options-sections-json"
           value={sectionsJson}
@@ -376,24 +379,23 @@ export default function AdminPage() {
           rows={16}
           spellCheck={false}
         />
+        </div>
 
         {optionsError && (
-          <pre className="text-danger text-xs bg-surface border border-border rounded p-3 mt-2 whitespace-pre-wrap break-words select-all">
-            {optionsError}
-          </pre>
+          <ErrorToast error={optionsError} />
         )}
 
         <div className="flex gap-3 mt-3">
           <button
-            onClick={saveSections}
-            disabled={savingSections}
+            onClick={() => (isOverridden ? setConfirmingOverwrite(true) : saveSections())}
+            disabled={savingSections || loadingOptions}
             className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm px-4 py-2 rounded-md transition-colors disabled:opacity-50"
           >
             {savingSections ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save Sections
           </button>
           <button
-            onClick={resetSections}
+            onClick={() => setConfirmingReset(true)}
             disabled={savingSections || !isOverridden}
             className="flex items-center gap-2 border border-border text-sm px-4 py-2 rounded-md hover:bg-surface-hover transition-colors disabled:opacity-50"
           >

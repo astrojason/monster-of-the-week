@@ -1,5 +1,10 @@
 "use client";
 
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { STRIPE } from "@/lib/styles";
+import { ErrorToast } from "@/components/ErrorToast";
+import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { useEffect, useState, use } from "react";
 import {
   doc,
@@ -41,16 +46,19 @@ export default function MysteryDetailPage({
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [togglingStatus, setTogglingStatus] = useState(false);
+  const [error, setError] = useState("");
 
   const toggleMysteryStatus = async () => {
     if (!mystery) return;
     setTogglingStatus(true);
+    setError("");
     try {
       const newStatus = mystery.status === "active" ? "completed" : "active";
       await updateDoc(doc(db, "mysteries", mysteryId), { status: newStatus });
       setMystery({ ...mystery, status: newStatus });
+      showToast(newStatus === "completed" ? "Mystery completed" : "Mystery reopened");
     } catch (err) {
-      console.error("Failed to update mystery status:", err);
+      setError(errorMessage(err));
     } finally {
       setTogglingStatus(false);
     }
@@ -76,7 +84,7 @@ export default function MysteryDetailPage({
         snap.docs.map((d) => ({ id: d.id, ...d.data() } as Session))
       );
     } catch (err) {
-      console.error("Failed to load mystery:", err);
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -95,7 +103,8 @@ export default function MysteryDetailPage({
   if (!mystery) {
     return (
       <div className="text-center py-20 text-muted">
-        <p>Mystery not found.</p>
+        <ErrorToast error={error} />
+        <p>{error ? "Could not load this mystery." : "Mystery not found."}</p>
         <Link href="/mysteries" className="text-accent text-sm mt-2 inline-block">
           Back to Mysteries
         </Link>
@@ -137,6 +146,7 @@ export default function MysteryDetailPage({
                   : "bg-accent/20 text-accent hover:bg-accent/30"
               }`}
             >
+              {togglingStatus && <Loader2 className="w-4 h-4 animate-spin" />}
               {mystery.status === "active" ? (
                 <>
                   <CheckCircle className="w-4 h-4" />
@@ -155,6 +165,8 @@ export default function MysteryDetailPage({
           <p className="text-muted text-sm">{mystery.description}</p>
         )}
       </div>
+
+      <ErrorToast error={error} />
 
       {/* Notes */}
       <div className="mb-6">
@@ -188,15 +200,15 @@ export default function MysteryDetailPage({
       {sessions.length === 0 ? (
         <div className="text-center py-12 text-muted bg-surface border border-border rounded-lg">
           <FileText className="w-10 h-10 mx-auto mb-2 text-border" />
-          <p>No sessions yet.</p>
+          <p>{error ? "Could not load sessions." : "No sessions yet."}</p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="border border-border rounded-lg overflow-hidden">
           {sessions.map((session) => (
             <Link
               key={session.id}
               href={`/mysteries/${mysteryId}/sessions/${session.id}`}
-              className="flex items-center justify-between bg-surface border border-border hover:border-border-light rounded-lg p-4 transition-colors"
+              className={`flex items-center justify-between p-4 ${STRIPE}`}
             >
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 bg-accent/20 text-accent rounded flex items-center justify-center text-sm font-bold">
@@ -258,9 +270,16 @@ function CreateSessionModal({
   const [transcriptFile, setTranscriptFile] = useState<File | null>(null);
   const [transcriptName, setTranscriptName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const { requestDiscard, discardDialog } = useDiscardGuard(
+    !!(form.summary || transcriptFile),
+    onClose,
+    "the new session"
+  );
 
   const handleCreate = async () => {
     setSaving(true);
+    setCreateError("");
     try {
       let transcript = "";
 
@@ -285,9 +304,9 @@ function CreateSessionModal({
       );
       onCreate({ id: docRef.id, ...sessionData });
       onClose();
+      showToast("Session created");
     } catch (err) {
-      console.error("Failed to create session:", err);
-      alert("Failed to create session.");
+      setCreateError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -298,7 +317,7 @@ function CreateSessionModal({
       <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg">New Session</h3>
-          <button onClick={onClose} className="text-muted hover:text-foreground">
+          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -358,9 +377,11 @@ function CreateSessionModal({
             </label>
           </div>
         </div>
+        <ErrorToast error={createError} />
+        {discardDialog}
         <div className="flex gap-3 mt-6">
           <button
-            onClick={onClose}
+            onClick={requestDiscard}
             className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
           >
             Cancel
@@ -370,7 +391,7 @@ function CreateSessionModal({
             disabled={saving}
             className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
           >
-            <Plus className="w-4 h-4" />
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             {saving ? "Creating..." : "Create Session"}
           </button>
         </div>

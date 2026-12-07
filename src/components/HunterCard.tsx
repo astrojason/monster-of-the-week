@@ -1,7 +1,8 @@
 "use client";
 
+import { ErrorToast } from "@/components/ErrorToast";
 import { useState } from "react";
-import { doc, updateDoc } from "firebase/firestore";
+import { addDoc, collection, doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import type { Hunter } from "@/lib/types";
@@ -10,7 +11,16 @@ import { getEffectiveSections, type PlaybookOptionOverrides } from "@/lib/playbo
 import { TrackerBoxes } from "./TrackerBoxes";
 import { ImageUpload } from "./ImageUpload";
 import { HunterEditModal } from "./HunterEditModal";
-import { Skull, Sparkles, Edit, User, MessageSquare, Lock, Save, Loader2 } from "lucide-react";
+import { DeadIcon, DoomedIcon, UnstableIcon } from "./ConditionIcons";
+import { DiceRoller } from "./DiceRoller";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { useDiscardGuard } from "./useDiscardGuard";
+import { BusyOverlay } from "./BusyOverlay";
+import { errorMessage } from "@/lib/errors";
+import type { Roll } from "@/lib/dice";
+import { STRIPE } from "@/lib/styles";
+import { showToast } from "@/lib/toast";
+import { Sparkles, Edit, User, MessageSquare, Lock, Save, Loader2, Archive, ArchiveRestore } from "lucide-react";
 
 interface HunterCardProps {
   hunter: Hunter;
@@ -26,8 +36,19 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
   const [playerNotesDraft, setPlayerNotesDraft] = useState(hunter.playerNotes || "");
   const [keeperNotesDraft, setKeeperNotesDraft] = useState(hunter.keeperNotes || "");
   const [savingNotes, setSavingNotes] = useState(false);
+  const [savingTracker, setSavingTracker] = useState(false);
+  const [error, setError] = useState("");
+  const [rolling, setRolling] = useState<keyof Hunter["stats"] | null>(null);
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
 
   const isDoomed = hunter.luck >= 7;
+  const isDead = hunter.harm >= 7;
+  const isUnstable = !isDead && hunter.harm >= 4;
+  const conditions = [
+    { active: isDoomed, label: "Doomed", Icon: DoomedIcon, color: "bg-danger/90 text-white" },
+    { active: isUnstable, label: "Unstable", Icon: UnstableIcon, color: "bg-warning/90 text-black" },
+    { active: isDead, label: "Dead", Icon: DeadIcon, color: "bg-black/90 text-white border border-border-light" },
+  ].filter((c) => c.active);
   const canLevelUp = hunter.experience >= 5;
 
   const isOwnHunter =
@@ -43,27 +64,63 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
     hunter.playbookOptions
   );
 
+  const playerGuard = useDiscardGuard(
+    playerNotesDraft !== (hunter.playerNotes || ""),
+    () => setEditingPlayerNotes(false),
+    "the player notes"
+  );
+  const keeperGuard = useDiscardGuard(
+    keeperNotesDraft !== (hunter.keeperNotes || ""),
+    () => setEditingKeeperNotes(false),
+    "the keeper notes"
+  );
+
   const updateField = async (field: string, value: number) => {
+    setSavingTracker(true);
+    setError("");
     try {
       await updateDoc(doc(db, "hunters", hunter.id), { [field]: value });
       onUpdate({ ...hunter, [field]: value });
+      showToast(`${hunter.name} saved`);
     } catch (err) {
-      console.error("Failed to update:", err);
+      setError(errorMessage(err));
+    } finally {
+      setSavingTracker(false);
     }
   };
 
   const saveNotes = async (field: "playerNotes" | "keeperNotes", value: string) => {
     setSavingNotes(true);
+    setError("");
     try {
       await updateDoc(doc(db, "hunters", hunter.id), { [field]: value });
       onUpdate({ ...hunter, [field]: value });
       if (field === "playerNotes") setEditingPlayerNotes(false);
       else setEditingKeeperNotes(false);
+      showToast("Notes saved");
     } catch (err) {
-      console.error("Failed to save notes:", err);
+      setError(errorMessage(err));
     } finally {
       setSavingNotes(false);
     }
+  };
+
+  const recordRoll = async (roll: Roll) => {
+    await addDoc(collection(db, "rolls"), {
+      ...roll,
+      hunterId: hunter.id,
+      hunterName: hunter.name,
+      stat: rolling,
+      rolledBy: user!.email!.toLowerCase(),
+      rolledAt: Date.now(),
+    });
+    showToast("Roll sent to the Keeper");
+  };
+
+  const setArchived = async (archived: boolean) => {
+    await updateDoc(doc(db, "hunters", hunter.id), { archived });
+    onUpdate({ ...hunter, archived });
+    showToast(`${hunter.name} ${archived ? "archived" : "restored"}`);
   };
 
   const handleTrackerToggle = (field: "luck" | "harm" | "experience", index: number) => {
@@ -73,7 +130,9 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
   };
 
   let cardClass = "bg-surface border rounded-lg overflow-hidden transition-all ";
-  if (isDoomed) {
+  if (isDead) {
+    cardClass += "border-border-light";
+  } else if (isDoomed) {
     cardClass += "border-danger doomed-card";
   } else if (canLevelUp) {
     cardClass += "border-success levelup-card";
@@ -90,7 +149,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
             <img
               src={hunter.imageData || hunter.imageUrl}
               alt={hunter.name}
-              className="w-full h-full object-cover"
+              className={`w-full h-full object-cover ${isDead ? "grayscale" : ""}`}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -100,21 +159,24 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
           {canUploadImage && (
             <ImageUpload
               hunterId={hunter.id}
+              hasImage={!!(hunter.imageData || hunter.imageUrl)}
               onUploaded={(dataUrl) => onUpdate({ ...hunter, imageData: dataUrl })}
             />
           )}
-          {isDoomed && (
-            <div className="absolute top-2 left-2 bg-danger/90 text-white text-xs font-bold px-2 py-1 rounded flex items-center gap-1">
-              <Skull className="w-3 h-3" />
-              DOOMED
-            </div>
-          )}
-          {canLevelUp && !isDoomed && (
-            <div className="absolute top-2 left-2 bg-success/90 text-white text-xs font-bold px-2 py-1 rounded flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
-              LEVEL UP
-            </div>
-          )}
+          <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
+            {conditions.map(({ label, Icon, color }) => (
+              <div key={label} className={`text-xs font-bold px-2 py-1 rounded flex items-center gap-1 ${color}`}>
+                <Icon role="img" aria-label={label} aria-hidden={false} className="w-4 h-4" />
+                <span aria-hidden="true">{label.toUpperCase()}</span>
+              </div>
+            ))}
+            {canLevelUp && !isDoomed && !isDead && (
+              <div className="bg-success/90 text-white text-xs font-bold px-2 py-1 rounded flex items-center gap-1">
+                <Sparkles className="w-3 h-3" />
+                LEVEL UP
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Info */}
@@ -125,6 +187,17 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
               <p className="text-accent text-sm">{hunter.playbook}</p>
               <p className="text-muted text-xs">Played by {hunter.playedBy}</p>
             </div>
+            <div className="flex">
+            {role === "keeper" && (
+              <button
+                onClick={() => setConfirmingArchive(true)}
+                className="text-muted hover:text-foreground transition-colors p-1"
+                title={hunter.archived ? "Restore hunter" : "Archive hunter"}
+                aria-label={hunter.archived ? "Restore hunter" : "Archive hunter"}
+              >
+                {hunter.archived ? <ArchiveRestore className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
+              </button>
+            )}
             {canEditDetails && (
               <button
                 onClick={() => setEditing(true)}
@@ -134,18 +207,35 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                 <Edit className="w-4 h-4" />
               </button>
             )}
+            </div>
           </div>
 
           {/* Stats */}
           <div className="grid grid-cols-5 gap-1 my-3">
-            {(["charm", "cool", "sharp", "tough", "weird"] as const).map((stat) => (
-              <div key={stat} className="text-center">
-                <div className="text-xs text-muted uppercase">{stat.slice(0, 3)}</div>
-                <div className={`text-sm font-bold ${hunter.stats[stat] >= 0 ? "text-foreground" : "text-danger"}`}>
-                  {hunter.stats[stat] >= 0 ? `+${hunter.stats[stat]}` : hunter.stats[stat]}
-                </div>
-              </div>
-            ))}
+            {(["charm", "cool", "sharp", "tough", "weird"] as const).map((stat) => {
+              const content = (
+                <>
+                  <div className="text-xs text-muted uppercase">{stat.slice(0, 3)}</div>
+                  <div className={`text-sm font-bold ${hunter.stats[stat] >= 0 ? "text-foreground" : "text-danger"}`}>
+                    {hunter.stats[stat] >= 0 ? `+${hunter.stats[stat]}` : hunter.stats[stat]}
+                  </div>
+                </>
+              );
+              return canEditHunter ? (
+                <button
+                  key={stat}
+                  type="button"
+                  onClick={() => setRolling(stat)}
+                  aria-label={`Roll ${stat}`}
+                  title={`Roll ${stat}`}
+                  className="text-center rounded border border-border hover:border-accent hover:bg-surface-hover transition-colors py-1"
+                >
+                  {content}
+                </button>
+              ) : (
+                <div key={stat} className="text-center py-1">{content}</div>
+              );
+            })}
           </div>
 
           {/* Moves */}
@@ -180,11 +270,11 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
           {optionSummaries.length > 0 && (
             <div className="mb-3">
               <p className="text-xs text-muted uppercase tracking-wide mb-1">Character Options</p>
-              <div className="flex flex-col gap-1">
+              <div className="flex flex-col border border-border rounded">
                 {optionSummaries.map((summary, i) => (
                   <span
                     key={i}
-                    className="text-xs bg-background border border-border px-2 py-1 rounded"
+                    className={`text-xs px-2 py-1 ${STRIPE}`}
                   >
                     {summary}
                   </span>
@@ -208,12 +298,13 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
           )}
 
           {/* Trackers */}
-          <div className="space-y-2 mt-3">
+          <div className="relative space-y-2 mt-3">
+            {savingTracker && <BusyOverlay label="Saving…" />}
             <TrackerBoxes
               label="Luck"
               current={hunter.luck}
               max={7}
-              disabled={!canEditTrackers}
+              disabled={!canEditTrackers || savingTracker}
               variant="luck"
               onToggle={(i) => handleTrackerToggle("luck", i)}
             />
@@ -221,7 +312,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
               label="Harm"
               current={hunter.harm}
               max={7}
-              disabled={!canEditTrackers}
+              disabled={!canEditTrackers || savingTracker}
               variant="harm"
               onToggle={(i) => handleTrackerToggle("harm", i)}
             />
@@ -229,11 +320,13 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
               label="Experience"
               current={hunter.experience}
               max={5}
-              disabled={!canEditTrackers}
+              disabled={!canEditTrackers || savingTracker}
               variant="experience"
               onToggle={(i) => handleTrackerToggle("experience", i)}
             />
           </div>
+
+          <ErrorToast error={error} />
 
           {/* Player Notes */}
           <div className="mt-3 pt-3 border-t border-border">
@@ -262,7 +355,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   autoFocus
                 />
                 <div className="flex gap-2 mt-1">
-                  <button onClick={() => setEditingPlayerNotes(false)} className="text-xs text-muted hover:text-foreground">Cancel</button>
+                  <button onClick={playerGuard.requestDiscard} className="text-xs text-muted hover:text-foreground">Cancel</button>
                   <button
                     onClick={() => saveNotes("playerNotes", playerNotesDraft)}
                     disabled={savingNotes}
@@ -307,7 +400,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                     autoFocus
                   />
                   <div className="flex gap-2 mt-1">
-                    <button onClick={() => setEditingKeeperNotes(false)} className="text-xs text-muted hover:text-foreground">Cancel</button>
+                    <button onClick={keeperGuard.requestDiscard} className="text-xs text-muted hover:text-foreground">Cancel</button>
                     <button
                       onClick={() => saveNotes("keeperNotes", keeperNotesDraft)}
                       disabled={savingNotes}
@@ -327,6 +420,33 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
           )}
         </div>
       </div>
+
+      {playerGuard.discardDialog}
+      {keeperGuard.discardDialog}
+
+      {rolling && (
+        <DiceRoller
+          hunterName={hunter.name}
+          stat={rolling}
+          modifier={hunter.stats[rolling]}
+          onRoll={recordRoll}
+          onClose={() => setRolling(null)}
+        />
+      )}
+
+      {confirmingArchive && (
+        <ConfirmDialog
+          title={`${hunter.archived ? "Restore" : "Archive"} ${hunter.name}`}
+          message={
+            hunter.archived
+              ? `${hunter.name} will return to the main view.`
+              : `${hunter.name} will be hidden from the main view. You can restore them from "Show archived".`
+          }
+          confirmLabel={hunter.archived ? "Restore" : "Archive"}
+          onClose={() => setConfirmingArchive(false)}
+          onConfirm={() => setArchived(!hunter.archived)}
+        />
+      )}
 
       {editing && (
         <HunterEditModal

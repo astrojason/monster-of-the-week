@@ -5,9 +5,10 @@ A dark-themed campaign tracker for the Monster of the Week TTRPG. Track hunters,
 ## Features
 
 - **Hunter Dashboard** - View all hunters with stats, moves, gear, and interactive trackers
-- **Luck/Harm/Experience Trackers** - Click to toggle boxes, visual alerts for DOOMED and Level Up states
+- **Luck/Harm/Experience Trackers** - Click to toggle boxes, visual alerts for Doomed, Unstable, Dead and Level Up states
 - **Hunter Images** - Upload and manage hunter portraits with client-side compression
 - **Mysteries & Sessions** - Organize your campaign into mysteries with session notes
+- **Dice Roller** - Click a stat to roll 2d6 + modifier; the Keeper sees results live
 - **Transcript Rendering** - Upload markdown transcripts and view them formatted in-app
 - **Google Sign-In + Grants** - Real per-person auth via Firebase Auth; a Keeper grants Player or Keeper access to specific Google accounts from an in-app admin screen
 

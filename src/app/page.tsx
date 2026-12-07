@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useState } from "react";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -7,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import type { Hunter } from "@/lib/types";
 import { loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "@/lib/playbookOptionsStore";
 import { LoginForm } from "@/components/LoginForm";
+import { RollFeed } from "@/components/RollFeed";
 import { HunterCard } from "@/components/HunterCard";
 import { CreateHunterModal } from "@/components/CreateHunterModal";
 import { Plus, Loader2 } from "lucide-react";
@@ -18,6 +20,7 @@ export default function HomePage() {
   const [showCreate, setShowCreate] = useState(false);
   const [optionOverrides, setOptionOverrides] = useState<PlaybookOptionOverrides>({});
   const [loadError, setLoadError] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => {
     if (status !== "authorized") return;
@@ -52,10 +55,20 @@ export default function HomePage() {
     setHunters((prev) => prev.map((h) => (h.id === updated.id ? updated : h)));
   };
 
+  const archivedCount = hunters.filter((h) => h.archived).length;
+  const visibleHunters = hunters.filter((h) => !!h.archived === showArchived);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Hunters</h1>
+        <div className="flex items-center gap-4">
+          <h1 className="text-2xl font-bold">{showArchived ? "Archived Hunters" : "Hunters"}</h1>
+          {(archivedCount > 0 || showArchived) && (
+            <button onClick={() => setShowArchived(!showArchived)} className="text-xs text-accent hover:text-accent-hover">
+              {showArchived ? "Back to active" : `Show archived (${archivedCount})`}
+            </button>
+          )}
+        </div>
         {role === "keeper" && (
           <button
             onClick={() => setShowCreate(true)}
@@ -67,22 +80,22 @@ export default function HomePage() {
         )}
       </div>
 
+      {role === "keeper" && <RollFeed />}
+
       {loadError && (
-        <pre className="text-danger text-xs bg-surface border border-border rounded p-3 mb-6 whitespace-pre-wrap break-words select-all">
-          {loadError}
-        </pre>
+        <ErrorToast error={loadError} />
       )}
 
-      {hunters.length === 0 ? (
+      {visibleHunters.length === 0 ? (
         <div className="text-center py-20 text-muted">
-          <p>No hunters yet.</p>
-          {role === "keeper" && (
+          <p>{loadError ? "Could not load hunters." : showArchived ? "No archived hunters." : "No active hunters."}</p>
+          {role === "keeper" && !loadError && hunters.length === 0 && (
             <p className="text-sm mt-1">Create your first hunter or run the seed script.</p>
           )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {hunters.map((hunter) => (
+          {visibleHunters.map((hunter) => (
             <HunterCard key={hunter.id} hunter={hunter} optionOverrides={optionOverrides} onUpdate={updateHunter} />
           ))}
         </div>

@@ -27,6 +27,26 @@ export interface Hunter {
   imageUrl: string;
   imageData: string;
   playerEmails: string[];
+  archived?: boolean;
+}
+
+export interface RollRecord {
+  id: string;
+  hunterId: string;
+  hunterName: string;
+  stat: keyof HunterStats;
+  dice: number[];
+  modifier: number;
+  total: number;
+  outcome: "success" | "mixed" | "miss";
+  rolledBy: string;
+  rolledAt: number;
+}
+
+export interface AccessRequest {
+  email: string;
+  name: string;
+  requestedAt: number;
 }
 
 export interface Mystery {

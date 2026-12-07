@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { collection, addDoc, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -7,9 +8,12 @@ import type { Grant, Hunter } from "@/lib/types";
 import type { PlaybookOptionValues } from "@/lib/playbookOptions";
 import { PLAYBOOK_LIST } from "@/lib/playbooks";
 import { getEffectiveSections, loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "@/lib/playbookOptionsStore";
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { PlayerEmailsField } from "./PlayerEmailsField";
 import { PlaybookOptionsFields } from "./PlaybookOptionsFields";
-import { X, Plus } from "lucide-react";
+import { X, Loader2, Plus } from "lucide-react";
 
 interface CreateHunterModalProps {
   onClose: () => void;
@@ -34,10 +38,12 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
   });
   const [playbookOptions, setPlaybookOptions] = useState<PlaybookOptionValues>({});
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [playerGrants, setPlayerGrants] = useState<Grant[]>([]);
   const [grantsError, setGrantsError] = useState("");
   const [optionOverrides, setOptionOverrides] = useState<PlaybookOptionOverrides>({});
   const [optionOverridesError, setOptionOverridesError] = useState("");
+  const [loadingOptions, setLoadingOptions] = useState(true);
 
   useEffect(() => {
     getDocs(query(collection(db, "grants"), orderBy("email")))
@@ -48,8 +54,13 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
       .catch((err) => setGrantsError(err instanceof Error ? err.message : String(err)));
     loadPlaybookOptionOverrides()
       .then(setOptionOverrides)
-      .catch((err) => setOptionOverridesError(err instanceof Error ? err.message : String(err)));
+      .catch((err) => setOptionOverridesError(err instanceof Error ? err.message : String(err)))
+      .finally(() => setLoadingOptions(false));
   }, []);
+
+  const snapshot = JSON.stringify([form, playbookOptions]);
+  const [initialSnapshot] = useState(snapshot);
+  const { requestDiscard, discardDialog } = useDiscardGuard(snapshot !== initialSnapshot, onClose, "the new hunter");
 
   const playbookSections = useMemo(
     () => getEffectiveSections(form.playbook, optionOverrides),
@@ -58,10 +69,11 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
 
   const handleCreate = async () => {
     if (!form.name.trim() || !form.playedBy.trim()) {
-      alert("Name and Played By are required.");
+      setSaveError("Name and Played By are required.");
       return;
     }
     setSaving(true);
+    setSaveError("");
     try {
       const hunterData = {
         name: form.name.trim(),
@@ -91,9 +103,9 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
       const docRef = await addDoc(collection(db, "hunters"), hunterData);
       onCreate({ id: docRef.id, ...hunterData });
       onClose();
+      showToast("Hunter created");
     } catch (err) {
-      console.error("Failed to create hunter:", err);
-      alert("Failed to create hunter.");
+      setSaveError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -104,7 +116,7 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
       <div className="bg-surface border border-border rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg">Create New Hunter</h3>
-          <button onClick={onClose} className="text-muted hover:text-foreground">
+          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -196,9 +208,7 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
           </div>
 
           {optionOverridesError && (
-            <pre className="text-danger text-xs bg-surface border border-border rounded p-2 whitespace-pre-wrap break-words select-all">
-              {optionOverridesError}
-            </pre>
+            <ErrorToast error={optionOverridesError} />
           )}
 
           <PlaybookOptionsFields sections={playbookSections} values={playbookOptions} onChange={setPlaybookOptions} />
@@ -226,9 +236,18 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
           </div>
         </div>
 
+        <ErrorToast error={saveError} />
+
+        {loadingOptions && (
+          <p role="status" className="flex items-center gap-2 text-xs text-muted mt-3">
+            <Loader2 className="w-3 h-3 animate-spin" /> Loading options…
+          </p>
+        )}
+        {discardDialog}
+
         <div className="flex gap-3 mt-6">
           <button
-            onClick={onClose}
+            onClick={requestDiscard}
             className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
           >
             Cancel

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { STRIPE } from "@/lib/styles";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { Plus, X } from "lucide-react";
 import type {
   PlaybookOptionField,
@@ -79,16 +81,20 @@ function RepeatableSection({
   entries: SectionValues[];
   onChange: (entries: SectionValues[]) => void;
 }) {
+  const [removing, setRemoving] = useState<number | null>(null);
+  const remove = (index: number) => onChange(entries.filter((_, idx) => idx !== index));
+  const hasContent = (entry: SectionValues) => Object.values(entry).some((v) => v.length > 0);
+
   return (
     <fieldset className="border border-border rounded-lg p-3">
       <legend className="text-sm font-medium px-1">{section.label}</legend>
       {section.description && <p className="text-xs text-muted mb-2">{section.description}</p>}
       <div className="space-y-3">
         {entries.map((entry, i) => (
-          <div key={i} className="border border-border rounded p-2 relative">
+          <div key={i} className={`border border-border rounded p-2 relative ${STRIPE}`}>
             <button
               type="button"
-              onClick={() => onChange(entries.filter((_, idx) => idx !== i))}
+              onClick={() => (hasContent(entry) ? setRemoving(i) : remove(i))}
               className="absolute top-1 right-1 text-muted hover:text-danger p-1"
               aria-label={`Remove ${section.itemLabel} ${i + 1}`}
             >
@@ -121,6 +127,15 @@ function RepeatableSection({
         <Plus className="w-3.5 h-3.5" />
         Add {section.itemLabel}
       </button>
+      {removing !== null && (
+        <ConfirmDialog
+          title={`Remove ${section.itemLabel} ${removing + 1}`}
+          message="Everything filled in for this entry will be lost."
+          confirmLabel="Remove"
+          onClose={() => setRemoving(null)}
+          onConfirm={async () => remove(removing)}
+        />
+      )}
     </fieldset>
   );
 }
@@ -228,11 +243,11 @@ function Field({
         {field.label}
         {field.pick != null && ` (${value.length}/${field.pick})`}
       </p>
-      <div className="space-y-1">
+      <div>
         {(field.choices || []).map((choice) => {
           const checked = value.includes(choice);
           return (
-            <label key={choice} className="flex items-start gap-2 text-sm">
+            <label key={choice} className={`flex items-start gap-2 text-sm rounded px-1 py-0.5 ${STRIPE}`}>
               <input
                 type="checkbox"
                 checked={checked}

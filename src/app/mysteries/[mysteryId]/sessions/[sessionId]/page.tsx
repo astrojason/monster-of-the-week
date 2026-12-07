@@ -1,5 +1,10 @@
 "use client";
 
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { ErrorToast } from "@/components/ErrorToast";
+import { useDiscardGuard } from "@/components/useDiscardGuard";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useEffect, useState, use } from "react";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -37,6 +42,7 @@ export default function SessionDetailPage({
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("recap");
   const [editingSession, setEditingSession] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (status !== "authorized") return;
@@ -60,7 +66,7 @@ export default function SessionDetailPage({
         } as Session);
       }
     } catch (err) {
-      console.error("Failed to load session:", err);
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -81,7 +87,8 @@ export default function SessionDetailPage({
   if (!session || !mystery) {
     return (
       <div className="text-center py-20 text-muted">
-        <p>Session not found.</p>
+        <ErrorToast error={error} />
+        <p>{error ? "Could not load this session." : "Session not found."}</p>
         <Link
           href="/mysteries"
           className="text-accent text-sm mt-2 inline-block"
@@ -251,9 +258,18 @@ function EditSessionModal({
   });
   const [transcriptFile, setTranscriptFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [confirmingReplace, setConfirmingReplace] = useState(false);
+  const dirty =
+    !!transcriptFile ||
+    form.summary !== session.summary ||
+    form.date !== session.date ||
+    form.sessionNumber !== session.sessionNumber;
+  const { requestDiscard, discardDialog } = useDiscardGuard(dirty, onClose, "this session");
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError("");
     try {
       const updates: Record<string, unknown> = {
         sessionNumber: Number(form.sessionNumber),
@@ -274,9 +290,9 @@ function EditSessionModal({
         ...session,
         ...updates,
       } as Session);
+      showToast("Session saved");
     } catch (err) {
-      console.error("Failed to update session:", err);
-      alert("Failed to save changes.");
+      setSaveError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -287,7 +303,7 @@ function EditSessionModal({
       <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg">Edit Session</h3>
-          <button onClick={onClose} className="text-muted hover:text-foreground">
+          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -346,19 +362,33 @@ function EditSessionModal({
             )}
           </div>
         </div>
+        <ErrorToast error={saveError} />
+        {discardDialog}
+        {confirmingReplace && (
+          <ConfirmDialog
+            title="Replace transcript"
+            message={`${session.transcriptName || "The current transcript"} will be permanently replaced by ${transcriptFile?.name}.`}
+            confirmLabel="Replace transcript"
+            onClose={() => setConfirmingReplace(false)}
+            onConfirm={async () => {
+              // Failures surface from handleSave as an error toast.
+              await handleSave();
+            }}
+          />
+        )}
         <div className="flex gap-3 mt-6">
           <button
-            onClick={onClose}
+            onClick={requestDiscard}
             className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
           >
             Cancel
           </button>
           <button
-            onClick={handleSave}
+            onClick={() => (transcriptFile && session.transcript ? setConfirmingReplace(true) : handleSave())}
             disabled={saving}
             className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
           >
-            <Save className="w-4 h-4" />
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {saving ? "Saving..." : "Save Changes"}
           </button>
         </div>

@@ -1,19 +1,13 @@
 "use client";
 
+import { useBusy } from "@/lib/useBusy";
+import { ErrorToast } from "@/components/ErrorToast";
 import { useAuth } from "@/lib/auth";
 import { Skull, LogIn, LogOut, Loader2 } from "lucide-react";
 
-function ErrorBlock({ error }: { error: string }) {
-  if (!error) return null;
-  return (
-    <pre className="text-danger text-xs bg-surface border border-border rounded p-3 mt-4 text-left whitespace-pre-wrap break-words select-all">
-      {error}
-    </pre>
-  );
-}
-
 export function LoginForm() {
   const { status, user, error, signIn, logout } = useAuth();
+  const { busy, run } = useBusy();
 
   if (status === "loading") {
     return (
@@ -33,16 +27,19 @@ export function LoginForm() {
             Signed in as {user?.email}
           </p>
           <p className="text-muted text-sm mb-6">
-            Your account doesn&apos;t have access yet. Ask the Keeper to grant you access.
+            {error
+              ? "Your account doesn't have access, and something went wrong (details below)."
+              : "Your account doesn't have access yet. The Keeper can see that you're waiting; reload once approved."}
           </p>
           <button
-            onClick={() => logout()}
+            onClick={() => run(logout)}
+            disabled={busy}
             className="w-full flex items-center justify-center gap-2 border border-border hover:bg-surface-hover rounded-md py-2 text-sm font-medium transition-colors"
           >
-            <LogOut className="w-4 h-4" />
-            Sign out
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+            {busy ? "Signing out…" : "Sign out"}
           </button>
-          <ErrorBlock error={error} />
+          <ErrorToast error={error} />
         </div>
       </div>
     );
@@ -55,13 +52,14 @@ export function LoginForm() {
         <h1 className="text-3xl font-bold mb-2">Monster of the Week</h1>
         <p className="text-muted text-sm mb-8">Campaign Tracker</p>
         <button
-          onClick={() => signIn()}
+          onClick={() => run(signIn)}
+          disabled={busy}
           className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white rounded-md py-2.5 text-sm font-medium transition-colors"
         >
-          <LogIn className="w-4 h-4" />
-          Sign in with Google
+          {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+          {busy ? "Signing in…" : "Sign in with Google"}
         </button>
-        <ErrorBlock error={error} />
+        <ErrorToast error={error} />
       </div>
     </div>
   );

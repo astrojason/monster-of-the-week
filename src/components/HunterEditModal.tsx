@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { doc, updateDoc, collection, getDocs, orderBy, query } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -8,9 +9,12 @@ import type { Grant, Hunter } from "@/lib/types";
 import type { PlaybookOptionValues } from "@/lib/playbookOptions";
 import { PLAYBOOK_LIST } from "@/lib/playbooks";
 import { getEffectiveSections, loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "@/lib/playbookOptionsStore";
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { PlayerEmailsField } from "./PlayerEmailsField";
 import { PlaybookOptionsFields } from "./PlaybookOptionsFields";
-import { X, Save } from "lucide-react";
+import { X, Loader2, Save } from "lucide-react";
 
 interface HunterEditModalProps {
   hunter: Hunter;
@@ -37,10 +41,12 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
   });
   const [playbookOptions, setPlaybookOptions] = useState<PlaybookOptionValues>(hunter.playbookOptions || {});
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [playerGrants, setPlayerGrants] = useState<Grant[]>([]);
   const [grantsError, setGrantsError] = useState("");
   const [optionOverrides, setOptionOverrides] = useState<PlaybookOptionOverrides>({});
   const [optionOverridesError, setOptionOverridesError] = useState("");
+  const [loadingOptions, setLoadingOptions] = useState(true);
 
   useEffect(() => {
     if (role !== "keeper") return;
@@ -55,8 +61,13 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
   useEffect(() => {
     loadPlaybookOptionOverrides()
       .then(setOptionOverrides)
-      .catch((err) => setOptionOverridesError(err instanceof Error ? err.message : String(err)));
+      .catch((err) => setOptionOverridesError(err instanceof Error ? err.message : String(err)))
+      .finally(() => setLoadingOptions(false));
   }, []);
+
+  const snapshot = JSON.stringify([form, playbookOptions]);
+  const [initialSnapshot] = useState(snapshot);
+  const { requestDiscard, discardDialog } = useDiscardGuard(snapshot !== initialSnapshot, onClose, "this hunter");
 
   const playbookSections = useMemo(
     () => getEffectiveSections(form.playbook, optionOverrides),
@@ -65,6 +76,7 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError("");
     try {
       const updated: Partial<Hunter> = {
         name: form.name,
@@ -88,9 +100,9 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
       }
       await updateDoc(doc(db, "hunters", hunter.id), updated);
       onSave({ ...hunter, ...updated } as Hunter);
+      showToast("Hunter saved");
     } catch (err) {
-      console.error("Failed to save:", err);
-      alert("Failed to save changes.");
+      setSaveError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -101,7 +113,7 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
       <div className="bg-surface border border-border rounded-lg p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg">Edit {hunter.name}</h3>
-          <button onClick={onClose} className="text-muted hover:text-foreground">
+          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -188,9 +200,7 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
           </div>
 
           {optionOverridesError && (
-            <pre className="text-danger text-xs bg-surface border border-border rounded p-2 whitespace-pre-wrap break-words select-all">
-              {optionOverridesError}
-            </pre>
+            <ErrorToast error={optionOverridesError} />
           )}
 
           <PlaybookOptionsFields sections={playbookSections} values={playbookOptions} onChange={setPlaybookOptions} />
@@ -218,9 +228,18 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
           </div>
         </div>
 
+        <ErrorToast error={saveError} />
+
+        {loadingOptions && (
+          <p role="status" className="flex items-center gap-2 text-xs text-muted mt-3">
+            <Loader2 className="w-3 h-3 animate-spin" /> Loading options…
+          </p>
+        )}
+        {discardDialog}
+
         <div className="flex gap-3 mt-6">
           <button
-            onClick={onClose}
+            onClick={requestDiscard}
             className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
           >
             Cancel

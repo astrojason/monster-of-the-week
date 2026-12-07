@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { MessageSquare, Lock, Save, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { ErrorToast } from "./ErrorToast";
+import { useDiscardGuard } from "./useDiscardGuard";
 
 interface NotesSectionProps {
   playerNotes: string;
@@ -25,13 +29,19 @@ export function NotesSection({
   const [savingPlayer, setSavingPlayer] = useState(false);
   const [savingKeeper, setSavingKeeper] = useState(false);
 
+  const [error, setError] = useState("");
+  const playerGuard = useDiscardGuard(playerDraft !== playerNotes, () => setEditingPlayer(false), "the player notes");
+  const keeperGuard = useDiscardGuard(keeperDraft !== keeperNotes, () => setEditingKeeper(false), "the keeper notes");
+
   const handleSavePlayer = async () => {
     setSavingPlayer(true);
+    setError("");
     try {
       await onSavePlayerNotes(playerDraft);
       setEditingPlayer(false);
-    } catch {
-      alert("Failed to save notes.");
+      showToast("Notes saved");
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setSavingPlayer(false);
     }
@@ -39,11 +49,13 @@ export function NotesSection({
 
   const handleSaveKeeper = async () => {
     setSavingKeeper(true);
+    setError("");
     try {
       await onSaveKeeperNotes(keeperDraft);
       setEditingKeeper(false);
-    } catch {
-      alert("Failed to save notes.");
+      showToast("Notes saved");
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
       setSavingKeeper(false);
     }
@@ -51,6 +63,9 @@ export function NotesSection({
 
   return (
     <div className="space-y-3">
+      <ErrorToast error={error} />
+      {playerGuard.discardDialog}
+      {keeperGuard.discardDialog}
       {/* Player Notes */}
       <div className="bg-surface border border-border rounded-lg p-4">
         <div className="flex items-center justify-between mb-2">
@@ -81,7 +96,7 @@ export function NotesSection({
             />
             <div className="flex gap-2 mt-2">
               <button
-                onClick={() => setEditingPlayer(false)}
+                onClick={playerGuard.requestDiscard}
                 className="text-xs text-muted hover:text-foreground transition-colors"
               >
                 Cancel
@@ -139,7 +154,7 @@ export function NotesSection({
               />
               <div className="flex gap-2 mt-2">
                 <button
-                  onClick={() => setEditingKeeper(false)}
+                  onClick={keeperGuard.requestDiscard}
                   className="text-xs text-muted hover:text-foreground transition-colors"
                 >
                   Cancel

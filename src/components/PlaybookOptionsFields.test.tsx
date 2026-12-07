@@ -121,6 +121,8 @@ describe("PlaybookOptionsFields", () => {
     expect(screen.getByDisplayValue("Sal")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /remove crew member 1/i }));
+    expect(onChange).not.toHaveBeenCalledWith({ crew: [] });
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(onChange).toHaveBeenCalledWith({ crew: [] });
   });
 

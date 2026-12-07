@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { HunterCard } from "./HunterCard";
 import { useAuth } from "@/lib/auth";
 import type { Hunter } from "@/lib/types";
@@ -13,7 +13,11 @@ vi.mock("@/lib/firebase", () => ({ db: {} }));
 vi.mock("firebase/firestore", () => ({
   doc: vi.fn(),
   updateDoc: vi.fn(),
+  addDoc: vi.fn(),
+  collection: vi.fn(),
 }));
+
+import { updateDoc } from "firebase/firestore";
 
 vi.mock("./ImageUpload", () => ({
   ImageUpload: () => <div data-testid="image-upload" />,
@@ -202,5 +206,75 @@ describe("HunterCard ownership permissions", () => {
     );
     const luckButtons = screen.getAllByRole("button").filter((b) => b.hasAttribute("disabled"));
     expect(luckButtons.length).toBeGreaterThan(0);
+  });
+});
+
+describe("HunterCard dice, archive and errors", () => {
+  beforeEach(() => {
+    vi.mocked(updateDoc).mockReset();
+    vi.mocked(updateDoc).mockResolvedValue(undefined);
+  });
+
+  it("opens the dice roller from a stat on your own hunter", () => {
+    authAs("player", "steve@example.com");
+    render(<HunterCard hunter={makeHunter({ playerEmails: ["steve@example.com"] })} onUpdate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Roll cool" }));
+    expect(screen.getByRole("dialog", { name: /cool/i })).toBeInTheDocument();
+  });
+
+  it("offers no stat rolls on someone else's hunter", () => {
+    authAs("player", "steve@example.com");
+    render(<HunterCard hunter={makeHunter()} onUpdate={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Roll cool" })).not.toBeInTheDocument();
+  });
+
+  it("archives only after confirmation", async () => {
+    authAs("keeper", "keeper@example.com");
+    const onUpdate = vi.fn();
+    render(<HunterCard hunter={makeHunter()} onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole("button", { name: "Archive hunter" }));
+    expect(updateDoc).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ archived: true })));
+  });
+
+  it("does not let players archive", () => {
+    authAs("player", "steve@example.com");
+    render(<HunterCard hunter={makeHunter({ playerEmails: ["steve@example.com"] })} onUpdate={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Archive hunter" })).not.toBeInTheDocument();
+  });
+
+  it("shows the full error when marking a box fails", async () => {
+    authAs("keeper", "keeper@example.com");
+    vi.mocked(updateDoc).mockRejectedValue(new Error("missing or insufficient permissions"));
+    render(<HunterCard hunter={makeHunter()} onUpdate={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Harm 1 of 7" }));
+    await waitFor(() => expect(screen.getByText("missing or insufficient permissions")).toBeInTheDocument());
+  });
+});
+
+describe("HunterCard condition badges", () => {
+  beforeEach(() => authAs("keeper", "keeper@example.com"));
+
+  const badges = (overrides: Partial<Hunter>) => {
+    render(<HunterCard hunter={makeHunter(overrides)} onUpdate={vi.fn()} />);
+    return ["Doomed", "Unstable", "Dead"].filter((name) => screen.queryByRole("img", { name }));
+  };
+
+  it.each([
+    [{ luck: 6, harm: 3 }, []],
+    [{ luck: 7 }, ["Doomed"]],
+    [{ harm: 4 }, ["Unstable"]],
+    [{ harm: 6 }, ["Unstable"]],
+    [{ harm: 7 }, ["Dead"]],
+    [{ luck: 7, harm: 5 }, ["Doomed", "Unstable"]],
+    [{ luck: 7, harm: 7 }, ["Doomed", "Dead"]],
+  ])("shows the right conditions for %o", (overrides, expected) => {
+    expect(badges(overrides)).toEqual(expected);
+  });
+
+  it("does not offer a level up to a dead hunter", () => {
+    badges({ harm: 7, experience: 5 });
+    expect(screen.queryByText("LEVEL UP")).not.toBeInTheDocument();
   });
 });

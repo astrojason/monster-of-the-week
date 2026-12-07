@@ -24,10 +24,12 @@ vi.mock("firebase/auth", () => ({
 
 const getDocMock = vi.fn();
 const updateDocMock = vi.fn();
+const setDocMock = vi.fn();
 vi.mock("firebase/firestore", () => ({
   doc: vi.fn((_db, ...segments) => segments.join("/")),
   getDoc: (...args: unknown[]) => getDocMock(...args),
   updateDoc: (...args: unknown[]) => updateDocMock(...args),
+  setDoc: (...args: unknown[]) => setDocMock(...args),
 }));
 
 vi.mock("./firebase", () => ({
@@ -56,6 +58,8 @@ describe("AuthProvider", () => {
     getDocMock.mockReset();
     updateDocMock.mockReset();
     updateDocMock.mockResolvedValue(undefined);
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
     vi.mocked(signInWithPopup).mockReset();
     vi.mocked(signOut).mockReset();
   });
@@ -132,6 +136,38 @@ describe("AuthProvider", () => {
     });
     await waitFor(() => expect(screen.getByTestId("status").textContent).toBe("unauthorized"));
     expect(screen.getByTestId("role").textContent).toBe("null");
+  });
+
+  it("records an access request for a signed-in user without a grant", async () => {
+    getDocMock.mockResolvedValue({ exists: () => false, data: () => undefined });
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      authStateCallback.current?.({ email: "New@Example.com", displayName: "New Person" });
+    });
+    expect(setDocMock).toHaveBeenCalledWith("accessRequests/new@example.com", {
+      email: "new@example.com",
+      name: "New Person",
+      requestedAt: expect.any(Number),
+    });
+  });
+
+  it("surfaces the full error when the access request cannot be saved", async () => {
+    getDocMock.mockResolvedValue({ exists: () => false, data: () => undefined });
+    setDocMock.mockRejectedValue(new Error("request denied"));
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    );
+    await act(async () => {
+      authStateCallback.current?.({ email: "new@example.com" });
+    });
+    expect(screen.getByTestId("error").textContent).toBe("request denied");
+    expect(screen.getByTestId("status").textContent).toBe("unauthorized");
   });
 
   it("surfaces the full error message when the grant lookup fails", async () => {

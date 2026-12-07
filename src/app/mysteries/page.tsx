@@ -1,5 +1,10 @@
 "use client";
 
+import { errorMessage } from "@/lib/errors";
+import { showToast } from "@/lib/toast";
+import { STRIPE } from "@/lib/styles";
+import { ErrorToast } from "@/components/ErrorToast";
+import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { useEffect, useState } from "react";
 import { collection, getDocs, addDoc, updateDoc, doc, orderBy, query, getCountFromServer } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -15,6 +20,7 @@ export default function MysteriesPage() {
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (status !== "authorized") return;
@@ -38,7 +44,7 @@ export default function MysteriesPage() {
       );
       setMysteries(data);
     } catch (err) {
-      console.error("Failed to load mysteries:", err);
+      setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -69,13 +75,15 @@ export default function MysteriesPage() {
         )}
       </div>
 
+      <ErrorToast error={error} />
+
       {mysteries.length === 0 ? (
         <div className="text-center py-20 text-muted">
           <BookOpen className="w-12 h-12 mx-auto mb-3 text-border" />
-          <p>No mysteries yet.</p>
+          <p>{error ? "Could not load mysteries." : "No mysteries yet."}</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="border border-border rounded-lg overflow-hidden">
           {mysteries.map((mystery) => (
             <MysteryRow
               key={mystery.id}
@@ -128,14 +136,26 @@ function MysteryRow({
     status: mystery.status,
   });
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const original = { title: mystery.title, description: mystery.description, status: mystery.status };
+  const { requestDiscard, discardDialog } = useDiscardGuard(
+    JSON.stringify(form) !== JSON.stringify(original),
+    () => {
+      setForm(original);
+      onCancelEdit();
+    },
+    mystery.title
+  );
 
   const handleSave = async () => {
     setSaving(true);
+    setError("");
     try {
       await updateDoc(doc(db, "mysteries", mystery.id), form);
       onUpdate({ ...mystery, ...form });
+      showToast("Mystery saved");
     } catch (err) {
-      console.error("Failed to update mystery:", err);
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -145,6 +165,8 @@ function MysteryRow({
     return (
       <div className="bg-surface border border-accent rounded-lg p-4">
         <div className="space-y-3">
+          <ErrorToast error={error} />
+          {discardDialog}
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -165,7 +187,7 @@ function MysteryRow({
             <option value="completed">Completed</option>
           </select>
           <div className="flex gap-2">
-            <button onClick={onCancelEdit} className="text-sm text-muted hover:text-foreground">Cancel</button>
+            <button onClick={requestDiscard} className="text-sm text-muted hover:text-foreground">Cancel</button>
             <button
               onClick={handleSave}
               disabled={saving}
@@ -183,7 +205,7 @@ function MysteryRow({
   return (
     <Link
       href={`/mysteries/${mystery.id}`}
-      className="block bg-surface border border-border hover:border-border-light rounded-lg p-4 transition-colors"
+      className={`block p-4 ${STRIPE}`}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">
@@ -227,20 +249,24 @@ function MysteryRow({
 function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCreate: (m: Mystery) => void }) {
   const [form, setForm] = useState({ title: "", description: "", status: "active" as const });
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const { requestDiscard, discardDialog } = useDiscardGuard(!!(form.title || form.description), onClose, "the new mystery");
 
   const handleCreate = async () => {
     if (!form.title.trim()) {
-      alert("Title is required.");
+      setError("Title is required.");
       return;
     }
     setSaving(true);
+    setError("");
     try {
       const data = { ...form, playerNotes: "", keeperNotes: "", createdAt: Date.now() };
       const docRef = await addDoc(collection(db, "mysteries"), data);
       onCreate({ id: docRef.id, ...data });
       onClose();
+      showToast("Mystery created");
     } catch (err) {
-      console.error("Failed to create mystery:", err);
+      setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -251,7 +277,7 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
       <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-bold text-lg">New Mystery</h3>
-          <button onClick={onClose} className="text-muted hover:text-foreground">
+          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -277,8 +303,10 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
             />
           </div>
         </div>
+        <ErrorToast error={error} />
+        {discardDialog}
         <div className="flex gap-3 mt-6">
-          <button onClick={onClose} className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors">
+          <button onClick={requestDiscard} className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors">
             Cancel
           </button>
           <button
@@ -286,7 +314,7 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
             disabled={saving}
             className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
           >
-            <Plus className="w-4 h-4" />
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             {saving ? "Creating..." : "Create"}
           </button>
         </div>

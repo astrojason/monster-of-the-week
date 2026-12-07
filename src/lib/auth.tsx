@@ -7,7 +7,7 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from "firebase/auth";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { auth, googleProvider, db } from "./firebase";
 import type { Role } from "./types";
 
@@ -71,6 +71,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         } else {
           setRole(null);
+          // Queue them for the Keeper before showing "request sent".
+          const email = firebaseUser.email.toLowerCase();
+          await setDoc(doc(db, "accessRequests", email), {
+            email,
+            name: firebaseUser.displayName ?? "",
+            requestedAt: Date.now(),
+          });
           setStatus("unauthorized");
         }
       } catch (err) {
