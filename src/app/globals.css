@@ -71,6 +71,19 @@ body {
 .prose-dark th, .prose-dark td { border: 1px solid #333; padding: 0.5rem 0.75rem; text-align: left; }
 .prose-dark th { background: #1a1a1a; font-weight: 600; }
 
+/* Notes: the same markdown styles, scaled to the surrounding text. */
+.prose-notes { line-height: 1.5; }
+.prose-notes h1 { font-size: 1.35em; margin: 0.75em 0 0.35em; }
+.prose-notes h2 { font-size: 1.2em; margin: 0.75em 0 0.35em; }
+.prose-notes h3 { font-size: 1.1em; margin: 0.75em 0 0.35em; }
+.prose-notes p, .prose-notes ul, .prose-notes ol { margin: 0.4em 0; }
+.prose-notes > :first-child { margin-top: 0; }
+.prose-notes > :last-child { margin-bottom: 0; }
+
+.prose-muted, .prose-muted :is(h1, h2, h3, strong, em) { color: var(--color-muted); }
+.markdown-inline a { color: var(--color-accent); text-decoration: underline; }
+.markdown-inline code { background: #262626; padding: 0 0.25rem; border-radius: 0.25rem; }
+
 /* Doomed animation */
 @keyframes doom-pulse {
   0%, 100% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }

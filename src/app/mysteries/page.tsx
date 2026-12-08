@@ -11,6 +11,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import type { Mystery } from "@/lib/types";
+import { Markdown } from "@/components/Markdown";
 import { firstSession, sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
 import { BookOpen, Plus, Loader2, CheckCircle, Clock, X, Save, Edit } from "lucide-react";
@@ -253,7 +254,7 @@ function MysteryRow({
             </span>
           </div>
           {mystery.description && (
-            <p className="text-sm text-muted mb-1">{mystery.description}</p>
+            <Markdown links={false} text={mystery.description} className="prose-muted text-sm mb-1" />
           )}
           <p className="text-xs text-muted">{mystery.sessionCount} session{mystery.sessionCount !== 1 ? "s" : ""}</p>
           {isKeeper && mystery.sessionCount === 0 && (

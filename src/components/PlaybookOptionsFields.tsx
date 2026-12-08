@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { STRIPE } from "@/lib/styles";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { Markdown } from "./Markdown";
 import { Plus, X } from "lucide-react";
 import type {
   PlaybookOptionField,
@@ -57,7 +58,7 @@ function FieldsSection({
   return (
     <fieldset className="border border-border rounded-lg p-3">
       <legend className="text-sm font-medium px-1">{section.label}</legend>
-      {section.description && <p className="text-xs text-muted mb-2">{section.description}</p>}
+      {section.description && <Markdown text={section.description} className="prose-muted text-xs mb-2" />}
       <div className="space-y-3">
         {section.fields.map((field) => (
           <Field
@@ -88,7 +89,7 @@ function RepeatableSection({
   return (
     <fieldset className="border border-border rounded-lg p-3">
       <legend className="text-sm font-medium px-1">{section.label}</legend>
-      {section.description && <p className="text-xs text-muted mb-2">{section.description}</p>}
+      {section.description && <Markdown text={section.description} className="prose-muted text-xs mb-2" />}
       <div className="space-y-3">
         {entries.map((entry, i) => (
           <div key={i} className={`border border-border rounded p-2 relative ${STRIPE}`}>

@@ -1,19 +1,34 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, limit, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, limit, onSnapshot, orderBy, query, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { RollRecord } from "@/lib/types";
 import { STRIPE } from "@/lib/styles";
-import { Loader2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
+import { showToast } from "@/lib/toast";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { ErrorToast } from "./ErrorToast";
 
 const COLORS = { success: "text-success", mixed: "text-warning", miss: "text-danger" };
+const BATCH_LIMIT = 500;
+
+/** Deletes every saved roll, not only the ones the feed shows. */
+async function clearRolls() {
+  const { docs } = await getDocs(collection(db, "rolls"));
+  for (let i = 0; i < docs.length; i += BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    docs.slice(i, i + BATCH_LIMIT).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  showToast("Dice log cleared");
+}
 
 /** The Keeper's live view of the latest rolls. */
 export function RollFeed() {
   const [rolls, setRolls] = useState<RollRecord[] | null>(null);
   const [error, setError] = useState("");
+  const [confirmingClear, setConfirmingClear] = useState(false);
 
   useEffect(
     () =>
@@ -27,7 +42,27 @@ export function RollFeed() {
 
   return (
     <section aria-label="Recent rolls" className="bg-surface border border-border rounded-lg mb-6">
-      <h2 className="text-sm font-medium px-3 py-2 border-b border-border">Recent rolls</h2>
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border">
+        <h2 className="text-sm font-medium">Recent rolls</h2>
+        {!!rolls?.length && (
+          <button
+            onClick={() => setConfirmingClear(true)}
+            className="flex items-center gap-1 text-xs text-muted hover:text-danger transition-colors"
+          >
+            <Trash2 className="w-3 h-3" />
+            Clear log
+          </button>
+        )}
+      </div>
+      {confirmingClear && (
+        <ConfirmDialog
+          title="Clear the dice log"
+          message="Every saved roll from every hunter will be permanently deleted, including older ones not shown here. This can't be undone."
+          confirmLabel="Delete all rolls"
+          onConfirm={clearRolls}
+          onClose={() => setConfirmingClear(false)}
+        />
+      )}
       <ErrorToast error={error} />
       {error ? (
         <p className="text-sm text-muted px-3 py-3">Could not load rolls.</p>

@@ -1,13 +1,16 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { RollFeed } from "./RollFeed";
 
 let next: (snap: unknown) => void;
 let fail: (err: Error) => void;
+const store = vi.hoisted(() => ({ getDocs: vi.fn(), remove: vi.fn(), commit: vi.fn() }));
 
 vi.mock("@/lib/firebase", () => ({ db: {} }));
 vi.mock("firebase/firestore", () => ({
   collection: vi.fn(),
+  getDocs: store.getDocs,
+  writeBatch: () => ({ delete: store.remove, commit: store.commit }),
   query: vi.fn(),
   orderBy: vi.fn(),
   limit: vi.fn(),
@@ -36,5 +39,42 @@ describe("RollFeed", () => {
     render(<RollFeed />);
     act(() => fail(new Error("rolls permission denied")));
     expect(screen.getByText("rolls permission denied")).toBeInTheDocument();
+  });
+});
+
+describe("RollFeed clearing", () => {
+  const show = () => {
+    render(<RollFeed />);
+    act(() => next({ docs: [{ id: "r1", data: () => roll }] }));
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    store.getDocs.mockResolvedValue({ docs: Array.from({ length: 501 }, (_, i) => ({ ref: `rolls/${i}` })) });
+    store.commit.mockResolvedValue(undefined);
+  });
+
+  it("deletes every roll, beyond what is shown, only after confirming", async () => {
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Clear log" }));
+    expect(store.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete all rolls" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(store.remove).toHaveBeenCalledTimes(501);
+    expect(store.commit).toHaveBeenCalledTimes(2); // Firestore allows 500 writes per batch
+  });
+
+  it("keeps the dialog open with the full error if deleting fails", async () => {
+    store.commit.mockRejectedValue(new Error("delete denied"));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: "Clear log" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete all rolls" }));
+    expect(await screen.findByText("delete denied")).toBeInTheDocument();
+  });
+
+  it("has nothing to clear when the log is empty", () => {
+    render(<RollFeed />);
+    act(() => next({ docs: [] }));
+    expect(screen.queryByRole("button", { name: "Clear log" })).toBeNull();
   });
 });

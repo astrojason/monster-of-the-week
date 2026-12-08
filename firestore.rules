@@ -35,7 +35,7 @@ service cloud.firestore {
     }
 
     match /rolls/{rollId} {
-      allow read: if isKeeper();
+      allow read, delete: if isKeeper();
       allow create: if isGranted() && request.resource.data.rolledBy == email() && (
         isKeeper() ||
         email() in get(/databases/$(database)/documents/hunters/$(request.resource.data.hunterId)).data.playerEmails);

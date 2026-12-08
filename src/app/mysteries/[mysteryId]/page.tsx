@@ -20,6 +20,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import { NotesSection } from "@/components/NotesSection";
+import { Markdown } from "@/components/Markdown";
 import type { Mystery, Session } from "@/lib/types";
 import { sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
@@ -163,7 +164,7 @@ export default function MysteryDetailPage({
           )}
         </div>
         {mystery.description && (
-          <p className="text-muted text-sm">{mystery.description}</p>
+          <Markdown text={mystery.description} className="prose-muted text-sm" />
         )}
       </div>
 
@@ -226,7 +227,7 @@ export default function MysteryDetailPage({
               <div className="flex items-center gap-2">
                 {session.summary && (
                   <span className="text-xs text-muted max-w-xs truncate hidden sm:block">
-                    {session.summary}
+                    <Markdown inline links={false} text={session.summary} />
                   </span>
                 )}
                 {session.transcript && (

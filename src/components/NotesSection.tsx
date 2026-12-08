@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { ErrorToast } from "./ErrorToast";
+import { Markdown } from "./Markdown";
 import { useDiscardGuard } from "./useDiscardGuard";
 
 interface NotesSectionProps {
@@ -91,7 +92,7 @@ export function NotesSection({
               value={playerDraft}
               onChange={(e) => setPlayerDraft(e.target.value)}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent resize-y min-h-[80px]"
-              placeholder="Add notes visible to all players..."
+              placeholder="Add notes visible to all players... (Markdown supported)"
               autoFocus
             />
             <div className="flex gap-2 mt-2">
@@ -116,9 +117,11 @@ export function NotesSection({
             </div>
           </div>
         ) : (
-          <p className="text-sm text-foreground whitespace-pre-wrap">
-            {playerNotes || <span className="text-muted italic">No player notes yet.</span>}
-          </p>
+          playerNotes ? (
+            <Markdown text={playerNotes} className="text-sm" />
+          ) : (
+            <p className="text-sm text-muted italic">No player notes yet.</p>
+          )
         )}
       </div>
 
@@ -149,7 +152,7 @@ export function NotesSection({
                 value={keeperDraft}
                 onChange={(e) => setKeeperDraft(e.target.value)}
                 className="w-full bg-background border border-accent/30 rounded px-3 py-2 text-sm focus:outline-none focus:border-accent resize-y min-h-[80px]"
-                placeholder="Add private keeper notes..."
+                placeholder="Add private keeper notes... (Markdown supported)"
                 autoFocus
               />
               <div className="flex gap-2 mt-2">
@@ -174,9 +177,11 @@ export function NotesSection({
               </div>
             </div>
           ) : (
-            <p className="text-sm text-foreground whitespace-pre-wrap">
-              {keeperNotes || <span className="text-muted italic">No keeper notes yet.</span>}
-            </p>
+            keeperNotes ? (
+              <Markdown text={keeperNotes} className="text-sm" />
+            ) : (
+              <p className="text-sm text-muted italic">No keeper notes yet.</p>
+            )
           )}
         </div>
       )}

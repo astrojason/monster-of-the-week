@@ -13,6 +13,7 @@ import { ImageUpload } from "./ImageUpload";
 import { HunterEditModal } from "./HunterEditModal";
 import { DeadIcon, DoomedIcon, UnstableIcon } from "./ConditionIcons";
 import { DiceRoller } from "./DiceRoller";
+import { Markdown } from "./Markdown";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { useDiscardGuard } from "./useDiscardGuard";
 import { BusyOverlay } from "./BusyOverlay";
@@ -246,7 +247,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
               <div className="flex flex-wrap gap-1">
                 {hunter.moves.map((move, i) => (
                   <span key={i} className="text-xs bg-background border border-border px-2 py-0.5 rounded">
-                    {move}
+                    <Markdown inline text={move} />
                   </span>
                 ))}
               </div>
@@ -260,7 +261,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
               <div className="flex flex-wrap gap-1">
                 {hunter.gear.map((item, i) => (
                   <span key={i} className="text-xs bg-background border border-border px-2 py-0.5 rounded">
-                    {item}
+                    <Markdown inline text={item} />
                   </span>
                 ))}
               </div>
@@ -277,7 +278,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                     key={i}
                     className={`text-xs px-2 py-1 ${STRIPE}`}
                   >
-                    {summary}
+                    <Markdown inline text={summary} />
                   </span>
                 ))}
               </div>
@@ -291,7 +292,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
               <div className="flex flex-wrap gap-1">
                 {hunter.options.map((option, i) => (
                   <span key={i} className="text-xs bg-background border border-border px-2 py-0.5 rounded">
-                    {option}
+                    <Markdown inline text={option} />
                   </span>
                 ))}
               </div>
@@ -373,7 +374,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   value={playerNotesDraft}
                   onChange={(e) => setPlayerNotesDraft(e.target.value)}
                   className="w-full bg-background border border-border rounded px-2 py-1.5 text-xs focus:outline-none focus:border-accent resize-y min-h-[60px]"
-                  placeholder="Notes visible to all players..."
+                  placeholder="Notes visible to all players... (Markdown supported)"
                   autoFocus
                 />
                 <div className="flex gap-2 mt-1">
@@ -389,9 +390,11 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                 </div>
               </div>
             ) : (
-              <p className="text-xs whitespace-pre-wrap">
-                {hunter.playerNotes || <span className="text-muted italic">No notes yet.</span>}
-              </p>
+              hunter.playerNotes ? (
+                <Markdown text={hunter.playerNotes} className="text-xs" />
+              ) : (
+                <p className="text-xs text-muted italic">No notes yet.</p>
+              )
             )}
           </div>
 
@@ -418,7 +421,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                     value={keeperNotesDraft}
                     onChange={(e) => setKeeperNotesDraft(e.target.value)}
                     className="w-full bg-background border border-accent/30 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-accent resize-y min-h-[60px]"
-                    placeholder="Private keeper notes..."
+                    placeholder="Private keeper notes... (Markdown supported)"
                     autoFocus
                   />
                   <div className="flex gap-2 mt-1">
@@ -434,9 +437,11 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   </div>
                 </div>
               ) : (
-                <p className="text-xs whitespace-pre-wrap">
-                  {hunter.keeperNotes || <span className="text-muted italic">No keeper notes.</span>}
-                </p>
+                hunter.keeperNotes ? (
+                  <Markdown text={hunter.keeperNotes} className="text-xs" />
+                ) : (
+                  <p className="text-xs text-muted italic">No keeper notes.</p>
+                )
               )}
             </div>
           )}
