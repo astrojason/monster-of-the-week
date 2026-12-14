@@ -1,0 +1,10 @@
+services:
+  motw-rag:
+    build: .
+    user: "1000:1000"
+    ports:
+      - "8766:8766"
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
