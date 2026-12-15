@@ -96,4 +96,25 @@ describe("MysteriesPage sessions", () => {
     expect(await screen.findByText("Title is required.")).toBeTruthy();
     expect(m.updateDoc).not.toHaveBeenCalled();
   });
+
+  it("filters the list by status and says when a filter matches nothing", async () => {
+    m.getDocs.mockResolvedValue({
+      docs: [
+        { id: "a", data: () => ({ title: "Open Case", description: "", status: "active", createdAt: 2 }) },
+        { id: "b", data: () => ({ title: "Closed Case", description: "", status: "completed", createdAt: 1 }) },
+      ],
+    });
+    m.count.mockResolvedValue({ data: () => ({ count: 1 }) });
+    render(<MysteriesPage />);
+    await screen.findByText("Open Case");
+    expect(screen.getByText("Closed Case")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: /^Completed \(1\)/ }));
+    expect(screen.queryByText("Open Case")).toBeNull();
+    expect(screen.getByText("Closed Case")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: /^Active \(1\)/ }));
+    expect(screen.getByText("Open Case")).toBeTruthy();
+    expect(screen.queryByText("Closed Case")).toBeNull();
+  });
 });

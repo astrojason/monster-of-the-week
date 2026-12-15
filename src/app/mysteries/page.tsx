@@ -23,6 +23,7 @@ export default function MysteriesPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<"all" | "active" | "completed">("all");
 
   useEffect(() => {
     if (status !== "authorized") return;
@@ -62,6 +63,13 @@ export default function MysteriesPage() {
     );
   }
 
+  const counts = {
+    all: mysteries.length,
+    active: mysteries.filter((m) => m.status === "active").length,
+    completed: mysteries.filter((m) => m.status === "completed").length,
+  };
+  const visible = mysteries.filter((m) => filter === "all" || m.status === filter);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -79,14 +87,34 @@ export default function MysteriesPage() {
 
       <ErrorToast error={error} />
 
-      {mysteries.length === 0 ? (
+      {mysteries.length > 0 && (
+        <div role="tablist" aria-label="Filter mysteries" className="flex gap-1 mb-4">
+          {(["all", "active", "completed"] as const).map((f) => (
+            <button
+              key={f}
+              role="tab"
+              aria-selected={filter === f}
+              onClick={() => setFilter(f)}
+              className={`text-sm px-3 py-1 rounded-md transition-colors ${
+                filter === f ? "bg-accent/15 text-accent font-medium" : "text-muted hover:text-foreground hover:bg-surface-hover"
+              }`}
+            >
+              {f[0].toUpperCase() + f.slice(1)} ({counts[f]})
+            </button>
+          ))}
+        </div>
+      )}
+
+      {visible.length === 0 ? (
         <div className="text-center py-20 text-muted">
           <BookOpen className="w-12 h-12 mx-auto mb-3 text-border" />
-          <p>{error ? "Could not load mysteries." : "No mysteries yet."}</p>
+          <p>
+            {error ? "Could not load mysteries." : mysteries.length ? `No ${filter} mysteries.` : "No mysteries yet."}
+          </p>
         </div>
       ) : (
         <div className="border border-border rounded-lg overflow-hidden">
-          {mysteries.map((mystery) => (
+          {visible.map((mystery) => (
             <MysteryRow
               key={mystery.id}
               mystery={mystery}
