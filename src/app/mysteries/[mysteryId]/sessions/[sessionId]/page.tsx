@@ -127,14 +127,14 @@ export default function SessionDetailPage({
         className="flex items-center gap-1 text-sm text-muted hover:text-foreground mb-4 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to {mystery.title}
+        Back to <Markdown inline links={false} text={mystery.title} />
       </Link>
 
       <div className="mb-6">
         <div className="flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2 text-xs text-muted mb-1">
-              <span>{mystery.title}</span>
+              <span><Markdown inline links={false} text={mystery.title} /></span>
               <span>&middot;</span>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
@@ -262,7 +262,7 @@ export default function SessionDetailPage({
                       {matches.map((m) => (
                         <li key={m.line} className={`flex gap-3 px-3 py-1.5 text-sm ${STRIPE}`}>
                           <span className="text-xs text-muted w-10 shrink-0 text-right">{m.line}</span>
-                          <span className="break-words">{m.text}</span>
+                          <span className="break-words"><Markdown inline links={false} text={m.text} /></span>
                         </li>
                       ))}
                     </ul>

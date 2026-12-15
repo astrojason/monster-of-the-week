@@ -136,7 +136,7 @@ export default function MysteryDetailPage({
       <div className="mb-6">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">{mystery.title}</h1>
+            <h1 className="text-2xl font-bold"><Markdown inline links={false} text={mystery.title} /></h1>
             <span
               className={`text-xs px-2 py-0.5 rounded-full ${
                 mystery.status === "active"

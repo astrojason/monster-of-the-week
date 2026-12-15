@@ -200,9 +200,9 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
         <div className="p-4">
           <div className="flex items-start justify-between mb-1">
             <div>
-              <h3 className="font-bold text-lg leading-tight">{hunter.name}</h3>
+              <h3 className="font-bold text-lg leading-tight"><Markdown inline links={false} text={hunter.name} /></h3>
               <p className="text-accent text-sm">{hunter.playbook}</p>
-              <p className="text-muted text-xs">Played by {hunter.playedBy}</p>
+              <p className="text-muted text-xs">Played by <Markdown inline links={false} text={hunter.playedBy} /></p>
             </div>
             <div className="flex">
             {role === "keeper" && (
@@ -314,6 +314,13 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
             </div>
           )}
 
+          {hunter.notes && (
+            <div className="mb-3">
+              <p className="text-xs text-muted uppercase tracking-wide mb-1">Notes</p>
+              <Markdown text={hunter.notes} className="text-xs" />
+            </div>
+          )}
+
           {(hunter.links || []).length > 0 && (
             <div className="mb-3">
               <p className="text-xs text-muted uppercase tracking-wide mb-1">Links</p>
@@ -326,7 +333,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                       rel="noopener noreferrer"
                       className="flex items-center gap-1 px-2 py-1 text-accent hover:text-accent-hover break-all"
                     >
-                      {link.name}
+                      <Markdown inline links={false} text={link.name} />
                       <ExternalLink aria-hidden="true" className="w-3 h-3 shrink-0" />
                     </a>
                   </li>

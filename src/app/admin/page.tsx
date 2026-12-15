@@ -1,5 +1,6 @@
 "use client";
 
+import { Markdown } from "@/components/Markdown";
 import { ErrorToast } from "@/components/ErrorToast";
 import { BusyOverlay } from "@/components/BusyOverlay";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
@@ -287,7 +288,7 @@ export default function AdminPage() {
                     ) : (
                       <User className="w-4 h-4 text-success" />
                     )}
-                    <span>{grant.name || grant.email}</span>
+                    <span>{grant.name ? <Markdown inline links={false} text={grant.name} /> : grant.email}</span>
                     <span className="text-xs text-muted uppercase">{grant.role}</span>
                   </div>
                   <div className="flex items-center gap-1">

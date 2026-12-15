@@ -377,3 +377,28 @@ describe("HunterCard keeper notes", () => {
     expect(updateDoc).not.toHaveBeenCalled();
   });
 });
+
+describe("HunterCard markdown display", () => {
+  it("renders Markdown in the name, player, link names and notes", () => {
+    mockedUseAuth.mockReturnValue({
+      user: { email: "steve@example.com" } as never, role: "player", status: "authorized",
+      error: "", signIn: vi.fn(), logout: vi.fn(),
+    });
+    render(
+      <HunterCard
+        hunter={makeHunter({
+          name: "*Alma* **Reyes**",
+          playedBy: "~~Steve~~ Stephen",
+          notes: "Fears **fire**\n\n- carries salt",
+          links: [{ name: "`Sheet`", url: "https://example.com" }],
+        })}
+        onUpdate={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("heading", { name: /Alma Reyes/ }).querySelector("em")?.textContent).toBe("Alma");
+    expect(screen.getByText("Steve").tagName).toBe("DEL");
+    expect(screen.getByText("fire").tagName).toBe("STRONG");
+    expect(screen.getByText("carries salt")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sheet" }).querySelector("code")).not.toBeNull();
+  });
+});

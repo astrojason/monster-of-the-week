@@ -1,5 +1,6 @@
 "use client";
 
+import { Markdown } from "./Markdown";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useState } from "react";
 import { arrayRemove, arrayUnion, doc, updateDoc } from "firebase/firestore";
@@ -45,7 +46,7 @@ export function HunterAssignments({ email, hunters, onChange }: HunterAssignment
       <div className="flex flex-wrap items-center gap-1">
         {assigned.map((h) => (
           <span key={h.id} className="flex items-center gap-1 text-xs bg-background border border-border rounded-full px-2 py-0.5">
-            {h.name}
+            <Markdown inline links={false} text={h.name} />
             {h.archived && <span className="text-muted">(archived)</span>}
             <button
               onClick={() => setRemoving(h)}

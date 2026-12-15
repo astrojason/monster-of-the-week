@@ -271,7 +271,7 @@ function MysteryRow({
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
-            <h3 className="font-semibold">{mystery.title}</h3>
+            <h3 className="font-semibold"><Markdown inline links={false} text={mystery.title} /></h3>
             <span
               className={`text-xs px-2 py-0.5 rounded-full ${
                 mystery.status === "active"

@@ -1,5 +1,6 @@
 "use client";
 
+import { Markdown } from "./Markdown";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
@@ -50,7 +51,7 @@ export function CurrentMystery() {
         <div className="min-w-0">
           <p className="text-xs text-muted uppercase tracking-wide">Current mystery</p>
           <Link href={`/mysteries/${mystery.id}`} className="font-semibold hover:text-accent truncate block">
-            {mystery.title}
+            <Markdown inline links={false} text={mystery.title} />
           </Link>
         </div>
       </div>

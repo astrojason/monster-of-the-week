@@ -1,5 +1,6 @@
 "use client";
 
+import { Markdown } from "./Markdown";
 import { useEffect, useState } from "react";
 import { collection, getDocs, limit, onSnapshot, orderBy, query, where, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -87,7 +88,7 @@ export function RollFeed({ mine }: { mine?: string } = {}) {
             <li key={r.id} className={`flex items-center gap-3 px-3 py-1.5 text-sm ${STRIPE}`}>
               <span className={`w-8 font-bold ${COLORS[r.outcome]}`}>{r.total}</span>
               <span className="flex-1">
-                {r.hunterName} rolled <span className="capitalize">{r.stat}</span>
+                <Markdown inline links={false} text={r.hunterName} /> rolled <span className="capitalize">{r.stat}</span>
                 <span className="text-xs text-muted ml-2">
                   ({r.dice.join(" + ")} {r.modifier >= 0 ? "+" : "-"} {Math.abs(r.modifier)}){mine ? "" : ` by ${r.rolledBy}`}
                 </span>
