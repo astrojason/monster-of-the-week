@@ -68,6 +68,12 @@ export function threadHunters(hunters, threads) {
   return [...new Set([...hunters.map(h => h.name), ...threads.flatMap(t => t.hunters.map(h => h.name))])];
 }
 
+export function offlineHelp(api) {
+  return /\/\/(localhost|127\.0\.0\.1)[:/]/.test(`${api}/`)
+    ? `The server at ${api} is not running. Start it from the motw_rag folder:\n\nuv run server.py`
+    : `The server at ${api} can't be reached. Check that this Mac is on the home network and that the motw-rag container is running there.`;
+}
+
 /** Feed it text as it arrives; it returns the complete SSE payloads so far. */
 export function sseParser() {
   let buffer = '';

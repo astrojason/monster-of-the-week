@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  activeHunters, latestSession, noteHealth, obsidianUrl, sseParser, threadHunters,
+  activeHunters, latestSession, noteHealth, obsidianUrl, offlineHelp, sseParser, threadHunters,
 } from '../src/pure.js';
 
 const S = '03 Story/Sessions';
@@ -45,4 +45,9 @@ test('sse events split across chunks', () => {
   const feed = sseParser();
   assert.deepEqual(feed('data: {"token":"a'), []);
   assert.deepEqual(feed('b"}\n\ndata: {"done":true}\n\n'), [{ token: 'ab' }, { done: true }]);
+});
+
+test('offline help only suggests starting a server when it should be on this machine', () => {
+  assert.match(offlineHelp('http://localhost:8766'), /uv run server\.py/);
+  assert.match(offlineHelp('http://astroserver:8766'), /home network/);
 });

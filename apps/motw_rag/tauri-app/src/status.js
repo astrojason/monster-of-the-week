@@ -1,5 +1,6 @@
 import { API, get, post } from './api.js';
 import { $, busy, esc, messageOf, toast } from './ui.js';
+import { offlineHelp } from './pure.js';
 import { loadSuggestions, setReady } from './ask.js';
 
 const LIMIT = 250_000;
@@ -73,7 +74,7 @@ function render(s) {
     blocker.innerHTML = s.loading || s.starting
       ? '<div><span class="spinner spinner-big"></span><p>Opening the case files…</p></div>'
       : `<div><h2 class="rough">${s.offline ? "Nobody's answering" : "The files won't open"}</h2>
-          <pre>${esc(s.offline ? `The server at ${API} is not running. Start it from the motw_rag folder:\n\nuv run server.py` : s.error.message)}</pre>
+          <pre>${esc(s.offline ? offlineHelp(API) : s.error.message)}</pre>
           <p>This page checks again every few seconds.</p></div>`;
   }
 }

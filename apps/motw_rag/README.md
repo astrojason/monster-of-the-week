@@ -18,7 +18,7 @@ Then, in another terminal, the desktop app:
 cd tauri-app && npm install && npm run tauri dev
 ```
 
-`scripts/build_desktop.sh` builds `Keeper's Files.app`. The app needs the server running.
+`scripts/build_desktop.sh` builds `Keeper's Files.app`, which uses the server on astroserver.
 One-off question from the command line: `uv run query.py "Who is Father Amherst?"`
 
 ## What it does
@@ -48,8 +48,9 @@ transcript when that session has no recap. Notes in `02 Characters/Hunters` and
 
 ## Running the server on astroserver
 
-`scripts/deploy_to_server.sh` builds and ships the container with the current index. Build the app
-with `VITE_API_URL=http://astroserver:8766` to use it. The API has no login: keep it on your network.
+`scripts/deploy_to_server.sh` builds and ships the container with the current index. The API has no
+login: keep it on your network. The `motw-ingest` job in the `cron-jobs` repo re-indexes the vault
+every night and syncs the index to the server.
 
 ## Tests
 
