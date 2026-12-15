@@ -21,6 +21,8 @@ import { errorMessage } from "@/lib/errors";
 import type { Roll } from "@/lib/dice";
 import { STRIPE } from "@/lib/styles";
 import { showToast } from "@/lib/toast";
+import { saveKeeperNotes } from "@/lib/keeperNotes";
+import { useKeeperNotes } from "@/lib/useKeeperNotes";
 import { Sparkles, Edit, User, MessageSquare, Lock, Save, Loader2, Archive, ArchiveRestore, ExternalLink } from "lucide-react";
 
 interface HunterCardProps {
@@ -35,7 +37,8 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
   const [editingPlayerNotes, setEditingPlayerNotes] = useState(false);
   const [editingKeeperNotes, setEditingKeeperNotes] = useState(false);
   const [playerNotesDraft, setPlayerNotesDraft] = useState(hunter.playerNotes || "");
-  const [keeperNotesDraft, setKeeperNotesDraft] = useState(hunter.keeperNotes || "");
+  const keeperNotes = useKeeperNotes(["hunters", hunter.id], role === "keeper");
+  const [keeperNotesDraft, setKeeperNotesDraft] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
   const [savingTracker, setSavingTracker] = useState(false);
   const [error, setError] = useState("");
@@ -73,7 +76,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
     "the player notes"
   );
   const keeperGuard = useDiscardGuard(
-    keeperNotesDraft !== (hunter.keeperNotes || ""),
+    keeperNotesDraft !== keeperNotes.text,
     () => setEditingKeeperNotes(false),
     "the keeper notes"
   );
@@ -96,10 +99,15 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
     setSavingNotes(true);
     setError("");
     try {
-      await updateDoc(doc(db, "hunters", hunter.id), { [field]: value });
-      onUpdate({ ...hunter, [field]: value });
-      if (field === "playerNotes") setEditingPlayerNotes(false);
-      else setEditingKeeperNotes(false);
+      if (field === "keeperNotes") {
+        await saveKeeperNotes(["hunters", hunter.id], value);
+        keeperNotes.setText(value);
+        setEditingKeeperNotes(false);
+      } else {
+        await updateDoc(doc(db, "hunters", hunter.id), { playerNotes: value });
+        onUpdate({ ...hunter, playerNotes: value });
+        setEditingPlayerNotes(false);
+      }
       showToast("Notes saved");
     } catch (err) {
       setError(errorMessage(err));
@@ -366,7 +374,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
             </button>
           )}
 
-          <ErrorToast error={error} />
+          <ErrorToast error={error || keeperNotes.error} />
 
           {/* Player Notes */}
           <div className="mt-3 pt-3 border-t border-border">
@@ -423,9 +431,9 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   <Lock className="w-3 h-3" />
                   Keeper Only
                 </span>
-                {!editingKeeperNotes && (
+                {!editingKeeperNotes && !keeperNotes.loading && (
                   <button
-                    onClick={() => { setKeeperNotesDraft(hunter.keeperNotes || ""); setEditingKeeperNotes(true); }}
+                    onClick={() => { setKeeperNotesDraft(keeperNotes.text); setEditingKeeperNotes(true); }}
                     className="text-xs text-accent hover:text-accent-hover"
                   >
                     Edit
@@ -454,8 +462,10 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   </div>
                 </div>
               ) : (
-                hunter.keeperNotes ? (
-                  <Markdown text={hunter.keeperNotes} className="text-xs" />
+                keeperNotes.loading ? (
+                  <Loader2 role="status" aria-label="Loading keeper notes" className="w-3 h-3 animate-spin text-accent" />
+                ) : keeperNotes.text ? (
+                  <Markdown text={keeperNotes.text} className="text-xs" />
                 ) : (
                   <p className="text-xs text-muted italic">No keeper notes.</p>
                 )

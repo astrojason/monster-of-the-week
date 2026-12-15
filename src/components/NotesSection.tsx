@@ -12,6 +12,8 @@ import { useDiscardGuard } from "./useDiscardGuard";
 interface NotesSectionProps {
   playerNotes: string;
   keeperNotes: string;
+  /** True while the Keeper-only notes are still being fetched. */
+  keeperNotesLoading?: boolean;
   onSavePlayerNotes: (notes: string) => Promise<void>;
   onSaveKeeperNotes: (notes: string) => Promise<void>;
 }
@@ -19,6 +21,7 @@ interface NotesSectionProps {
 export function NotesSection({
   playerNotes,
   keeperNotes,
+  keeperNotesLoading = false,
   onSavePlayerNotes,
   onSaveKeeperNotes,
 }: NotesSectionProps) {
@@ -134,7 +137,7 @@ export function NotesSection({
               Keeper Notes
               <span className="text-muted normal-case tracking-normal">(only you can see this)</span>
             </div>
-            {!editingKeeper && (
+            {!editingKeeper && !keeperNotesLoading && (
               <button
                 onClick={() => {
                   setKeeperDraft(keeperNotes);
@@ -176,6 +179,8 @@ export function NotesSection({
                 </button>
               </div>
             </div>
+          ) : keeperNotesLoading ? (
+            <Loader2 role="status" aria-label="Loading keeper notes" className="w-4 h-4 animate-spin text-accent" />
           ) : (
             keeperNotes ? (
               <Markdown text={keeperNotes} className="text-sm" />

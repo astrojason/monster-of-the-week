@@ -11,7 +11,11 @@ const data: Record<string, { id: string; [k: string]: unknown }[]> = {
 };
 vi.mock("firebase/firestore", () => ({
   collection: (_db: unknown, ...p: string[]) => p.join("/"),
-  getDocs: async (path: string) => {
+  collectionGroup: (_db: unknown, id: string) => ({ group: id }),
+  getDocs: async (path: string | { group: string }) => {
+    if (typeof path !== "string") {
+      return { docs: [{ ref: { path: "mysteries/m1/sessions/s1/private/keeper" }, data: () => ({ text: "secret" }) }] };
+    }
     if (!(path in data)) throw new Error(`unexpected ${path}`);
     return { docs: data[path].map(({ id, ...rest }) => ({ id, data: () => rest })) };
   },
@@ -24,5 +28,6 @@ describe("buildBackup", () => {
     expect(b.hunters).toEqual([{ id: "h1", name: "Alma" }]);
     expect(b.mysteries).toEqual([{ id: "m1", title: "The Well", sessions: [{ id: "s1", sessionNumber: 1 }] }]);
     expect(b.grants).toHaveLength(1);
+    expect(b.keeperNotes).toEqual([{ parent: "mysteries/m1/sessions/s1", text: "secret" }]);
   });
 });

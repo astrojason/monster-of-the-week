@@ -28,7 +28,6 @@ export interface Hunter {
   experience: number;
   notes: string;
   playerNotes: string;
-  keeperNotes: string;
   imageUrl: string;
   imageData: string;
   playerEmails: string[];
@@ -61,7 +60,6 @@ export interface Mystery {
   description: string;
   status: "active" | "completed";
   playerNotes: string;
-  keeperNotes: string;
   createdAt: number;
 }
 
@@ -73,7 +71,6 @@ export interface Session {
   transcript: string;
   transcriptName: string;
   playerNotes: string;
-  keeperNotes: string;
   createdAt: number;
 }
 

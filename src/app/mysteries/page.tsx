@@ -340,7 +340,7 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
     setSaving(true);
     setError("");
     try {
-      const data = { ...form, playerNotes: "", keeperNotes: "", createdAt: Date.now() };
+      const data = { ...form, playerNotes: "", createdAt: Date.now() };
       // One batch, so a mystery can't be saved without its first session.
       const batch = writeBatch(db);
       const docRef = doc(collection(db, "mysteries"));

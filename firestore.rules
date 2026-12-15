@@ -20,6 +20,12 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
     }
 
+    // Keeper-only notes: `private` subcollections under hunters, mysteries and sessions. Players can't read them,
+    // which is why they aren't fields on the parent documents.
+    match /{path=**}/private/{noteId} {
+      allow read, write: if isKeeper();
+    }
+
     match /grants/{grantEmail} {
       allow read: if isKeeper() || (isSignedIn() && email() == grantEmail);
       allow create, delete: if isKeeper();

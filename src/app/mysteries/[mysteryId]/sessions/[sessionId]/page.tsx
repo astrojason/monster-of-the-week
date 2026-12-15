@@ -18,6 +18,8 @@ import type { Mystery, Session } from "@/lib/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deleteSession } from "@/lib/campaign";
+import { saveKeeperNotes } from "@/lib/keeperNotes";
+import { useKeeperNotes } from "@/lib/useKeeperNotes";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
@@ -57,6 +59,7 @@ export default function SessionDetailPage({
   const [search, setSearch] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const router = useRouter();
+  const keeperNotes = useKeeperNotes(["mysteries", mysteryId, "sessions", sessionId], role === "keeper");
 
   useEffect(() => {
     if (status !== "authorized") return;
@@ -181,7 +184,7 @@ export default function SessionDetailPage({
         </div>
       </div>
 
-      <ErrorToast error={error} />
+      <ErrorToast error={error || keeperNotes.error} />
 
       {/* Tabs */}
       <div className="flex border-b border-border mb-6">
@@ -285,14 +288,15 @@ export default function SessionDetailPage({
       <div className="mt-6">
         <NotesSection
           playerNotes={session.playerNotes || ""}
-          keeperNotes={session.keeperNotes || ""}
+          keeperNotes={keeperNotes.text}
+          keeperNotesLoading={keeperNotes.loading}
           onSavePlayerNotes={async (notes) => {
             await updateDoc(sessionDocRef, { playerNotes: notes });
             setSession({ ...session, playerNotes: notes });
           }}
           onSaveKeeperNotes={async (notes) => {
-            await updateDoc(sessionDocRef, { keeperNotes: notes });
-            setSession({ ...session, keeperNotes: notes });
+            await saveKeeperNotes(["mysteries", mysteryId, "sessions", sessionId], notes);
+            keeperNotes.setText(notes);
           }}
         />
       </div>

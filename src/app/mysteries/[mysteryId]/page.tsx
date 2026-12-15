@@ -27,6 +27,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { deleteMystery } from "@/lib/campaign";
+import { saveKeeperNotes } from "@/lib/keeperNotes";
+import { useKeeperNotes } from "@/lib/useKeeperNotes";
 import {
   ArrowLeft,
   Plus,
@@ -54,6 +56,7 @@ export default function MysteryDetailPage({
   const [togglingStatus, setTogglingStatus] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const router = useRouter();
+  const keeperNotes = useKeeperNotes(["mysteries", mysteryId], role === "keeper");
   const [error, setError] = useState("");
 
   const toggleMysteryStatus = async () => {
@@ -184,20 +187,21 @@ export default function MysteryDetailPage({
         )}
       </div>
 
-      <ErrorToast error={error} />
+      <ErrorToast error={error || keeperNotes.error} />
 
       {/* Notes */}
       <div className="mb-6">
         <NotesSection
           playerNotes={mystery.playerNotes || ""}
-          keeperNotes={mystery.keeperNotes || ""}
+          keeperNotes={keeperNotes.text}
+          keeperNotesLoading={keeperNotes.loading}
           onSavePlayerNotes={async (notes) => {
             await updateDoc(doc(db, "mysteries", mysteryId), { playerNotes: notes });
             setMystery({ ...mystery, playerNotes: notes });
           }}
           onSaveKeeperNotes={async (notes) => {
-            await updateDoc(doc(db, "mysteries", mysteryId), { keeperNotes: notes });
-            setMystery({ ...mystery, keeperNotes: notes });
+            await saveKeeperNotes(["mysteries", mysteryId], notes);
+            keeperNotes.setText(notes);
           }}
         />
       </div>
@@ -326,7 +330,6 @@ function CreateSessionModal({
         transcript,
         transcriptName,
         playerNotes: "",
-        keeperNotes: "",
         createdAt: Date.now(),
       };
 

@@ -26,7 +26,6 @@ export function firstSession(date: string): Omit<Session, "id"> {
     transcript: "",
     transcriptName: "",
     playerNotes: "",
-    keeperNotes: "",
     createdAt: Date.now(),
   };
 }

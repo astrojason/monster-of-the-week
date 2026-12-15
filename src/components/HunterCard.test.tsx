@@ -18,6 +18,12 @@ vi.mock("firebase/firestore", () => ({
 }));
 
 import { updateDoc } from "firebase/firestore";
+import { loadKeeperNotes, saveKeeperNotes } from "@/lib/keeperNotes";
+
+vi.mock("@/lib/keeperNotes", () => ({
+  loadKeeperNotes: vi.fn().mockResolvedValue(""),
+  saveKeeperNotes: vi.fn(),
+}));
 
 vi.mock("./ImageUpload", () => ({
   ImageUpload: () => <div data-testid="image-upload" />,
@@ -322,5 +328,52 @@ describe("HunterCard level up", () => {
   it("is not offered to someone who can't edit the hunter", () => {
     render(<HunterCard hunter={makeHunter({ playerEmails: ["other@example.com"], experience: 5 })} onUpdate={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /take an advance/i })).toBeNull();
+  });
+});
+
+
+describe("HunterCard keeper notes", () => {
+  beforeEach(() => {
+    vi.mocked(loadKeeperNotes).mockReset();
+    vi.mocked(saveKeeperNotes).mockReset();
+    vi.mocked(saveKeeperNotes).mockResolvedValue(undefined);
+  });
+
+  it("loads the keeper's notes from the private document, and never asks for them as a player", async () => {
+    vi.mocked(loadKeeperNotes).mockResolvedValue("the cult meets at **midnight**");
+    mockedUseAuth.mockReturnValue({
+      user: { email: "k@example.com" } as never, role: "keeper", status: "authorized",
+      error: "", signIn: vi.fn(), logout: vi.fn(),
+    });
+    const { unmount } = render(<HunterCard hunter={makeHunter()} onUpdate={vi.fn()} />);
+    expect(await screen.findByText("midnight")).toBeInTheDocument();
+    expect(loadKeeperNotes).toHaveBeenCalledWith(["hunters", "h1"]);
+    unmount();
+
+    vi.mocked(loadKeeperNotes).mockClear();
+    mockedUseAuth.mockReturnValue({
+      user: { email: "steve@example.com" } as never, role: "player", status: "authorized",
+      error: "", signIn: vi.fn(), logout: vi.fn(),
+    });
+    render(<HunterCard hunter={makeHunter()} onUpdate={vi.fn()} />);
+    expect(loadKeeperNotes).not.toHaveBeenCalled();
+    expect(screen.queryByText("Keeper Only")).toBeNull();
+  });
+
+  it("saves edited keeper notes to the private document, not the hunter", async () => {
+    vi.mocked(loadKeeperNotes).mockResolvedValue("old");
+    vi.mocked(updateDoc).mockClear();
+    mockedUseAuth.mockReturnValue({
+      user: { email: "k@example.com" } as never, role: "keeper", status: "authorized",
+      error: "", signIn: vi.fn(), logout: vi.fn(),
+    });
+    render(<HunterCard hunter={makeHunter()} onUpdate={vi.fn()} />);
+    await screen.findByText("old");
+    const edits = screen.getAllByRole("button", { name: "Edit" });
+    fireEvent.click(edits[edits.length - 1]);
+    fireEvent.change(screen.getByPlaceholderText(/private keeper notes/i), { target: { value: "new" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveKeeperNotes).toHaveBeenCalledWith(["hunters", "h1"], "new"));
+    expect(updateDoc).not.toHaveBeenCalled();
   });
 });

@@ -101,7 +101,6 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
         notes: form.notes,
         links: cleanLinks(links),
         playerNotes: "",
-        keeperNotes: "",
         imageUrl: "",
         imageData: "",
         playerEmails: form.playerEmails,

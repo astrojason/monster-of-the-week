@@ -33,3 +33,20 @@ describe("NotesSection markdown", () => {
     expect(screen.getByText("No player notes yet.")).toBeInTheDocument();
   });
 });
+
+describe("NotesSection keeper notes loading", () => {
+  it("shows a spinner and no Edit button until the keeper notes have loaded", () => {
+    render(
+      <NotesSection
+        playerNotes=""
+        keeperNotes=""
+        keeperNotesLoading
+        onSavePlayerNotes={vi.fn()}
+        onSaveKeeperNotes={vi.fn()}
+      />
+    );
+    expect(screen.getByRole("status", { name: "Loading keeper notes" })).toBeInTheDocument();
+    // Only the player notes can be edited; editing unloaded keeper notes could overwrite them.
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+  });
+});

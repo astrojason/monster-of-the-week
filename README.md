@@ -48,7 +48,7 @@ cp .env.local.example .env.local
 
 ### 4. Firestore Security Rules
 
-Deploy the rules in `firestore.rules` (via `firebase deploy --only firestore:rules --project <project-id>`, or paste them into Firestore > Rules in the console). They require every reader/writer to be signed in with Google *and* have a matching document in the `grants` collection; a Keeper can additionally write anything, a Player is restricted to specific fields.
+Deploy the rules in `firestore.rules` (via `firebase deploy --only firestore:rules --project <project-id>`, or paste them into Firestore > Rules in the console). They require every reader/writer to be signed in with Google *and* have a matching document in the `grants` collection; a Keeper can additionally write anything, a Player is restricted to specific fields. Keeper-only notes live in `private/keeper` subdocuments that only a Keeper can read.
 
 > **Storage:** Not required. Images are stored as base64 in Firestore and transcripts are stored as text in session documents.
 
