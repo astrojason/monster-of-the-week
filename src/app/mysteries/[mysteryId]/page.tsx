@@ -22,7 +22,7 @@ import { LoginForm } from "@/components/LoginForm";
 import { NotesSection } from "@/components/NotesSection";
 import { Markdown } from "@/components/Markdown";
 import type { Mystery, Session } from "@/lib/types";
-import { sundayOnOrBefore } from "@/lib/sessions";
+import { nextSessionNumber, readTranscript, sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -242,10 +242,10 @@ export default function MysteryDetailPage({
       {showCreate && (
         <CreateSessionModal
           mysteryId={mysteryId}
-          nextNumber={sessions.length + 1}
+          nextNumber={nextSessionNumber(sessions)}
           onClose={() => setShowCreate(false)}
           onCreate={(s) => {
-            setSessions((prev) => [...prev, s]);
+            setSessions((prev) => [...prev, s].sort((a, b) => a.sessionNumber - b.sessionNumber));
           }}
         />
       )}
@@ -286,7 +286,7 @@ function CreateSessionModal({
       let transcript = "";
 
       if (transcriptFile) {
-        transcript = await transcriptFile.text();
+        transcript = await readTranscript(transcriptFile);
       }
 
       const sessionData = {

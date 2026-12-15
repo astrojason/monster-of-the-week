@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sundayOnOrBefore } from "./sessions";
+import { MAX_TRANSCRIPT_BYTES, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
 
 const at = (utc: string) => sundayOnOrBefore(new Date(utc));
 
@@ -22,5 +22,22 @@ describe("sundayOnOrBefore (Pacific time)", () => {
   });
   it("crosses a year boundary", () => {
     expect(at("2027-01-01T20:00:00Z")).toBe("2026-12-27");
+  });
+});
+
+describe("nextSessionNumber", () => {
+  it("starts at 1", () => expect(nextSessionNumber([])).toBe(1));
+  it("follows the highest number, not the count, so gaps never cause a duplicate", () => {
+    expect(nextSessionNumber([{ sessionNumber: 1 }, { sessionNumber: 3 }])).toBe(4);
+  });
+});
+
+describe("readTranscript", () => {
+  it("returns the file's text", async () => {
+    expect(await readTranscript(new File(["# hi"], "a.md"))).toBe("# hi");
+  });
+  it("rejects a file too large for one Firestore document, naming the limit", async () => {
+    const big = new File([new Uint8Array(MAX_TRANSCRIPT_BYTES + 1)], "big.md");
+    await expect(readTranscript(big)).rejects.toThrow(/big\.md.*too large/i);
   });
 });

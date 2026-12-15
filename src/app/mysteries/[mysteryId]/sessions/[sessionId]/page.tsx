@@ -6,6 +6,7 @@ import { ErrorToast } from "@/components/ErrorToast";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useEffect, useState, use } from "react";
+import { readTranscript } from "@/lib/sessions";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
@@ -278,7 +279,7 @@ function EditSessionModal({
       };
 
       if (transcriptFile) {
-        updates.transcript = await transcriptFile.text();
+        updates.transcript = await readTranscript(transcriptFile);
         updates.transcriptName = transcriptFile.name;
       }
 

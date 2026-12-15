@@ -30,3 +30,21 @@ export function firstSession(date: string): Omit<Session, "id"> {
     createdAt: Date.now(),
   };
 }
+
+/** The next number after the highest one used, so a gap (a skipped session) never makes a duplicate. */
+export function nextSessionNumber(sessions: { sessionNumber: number }[]): number {
+  return sessions.reduce((max, s) => Math.max(max, s.sessionNumber), 0) + 1;
+}
+
+// A Firestore document holds 1 MiB in all; leave room for the summary, notes and field names.
+export const MAX_TRANSCRIPT_BYTES = 900 * 1024;
+
+/** Reads a transcript, refusing one the session document couldn't hold (Firestore would reject the write). */
+export async function readTranscript(file: File): Promise<string> {
+  if (file.size > MAX_TRANSCRIPT_BYTES) {
+    throw new Error(
+      `${file.name} is too large (${Math.round(file.size / 1024)} KB). Transcripts are stored in the session document and can be at most ${Math.round(MAX_TRANSCRIPT_BYTES / 1024)} KB; split it into several sessions or trim it.`
+    );
+  }
+  return file.text();
+}

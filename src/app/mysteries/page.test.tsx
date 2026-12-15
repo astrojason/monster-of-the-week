@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   commit: vi.fn(),
   addDoc: vi.fn(),
   getDocs: vi.fn(),
+  updateDoc: vi.fn(),
   count: vi.fn(),
   role: "keeper",
 }));
@@ -21,7 +22,7 @@ vi.mock("firebase/firestore", () => ({
   addDoc: m.addDoc,
   getDocs: m.getDocs,
   getCountFromServer: m.count,
-  updateDoc: vi.fn(),
+  updateDoc: m.updateDoc,
   orderBy: vi.fn(),
   query: vi.fn(),
 }));
@@ -81,5 +82,18 @@ describe("MysteriesPage sessions", () => {
     render(<MysteriesPage />);
     await screen.findByText("Old Case");
     expect(screen.queryByRole("button", { name: /add session 1/i })).toBeNull();
+  });
+
+  it("won't save an edited mystery with a blank title", async () => {
+    m.getDocs.mockResolvedValue(existing(0));
+    m.count.mockResolvedValue({ data: () => ({ count: 1 }) });
+    render(<MysteriesPage />);
+    await screen.findByText("Old Case");
+    fireEvent.click(screen.getAllByRole("button").find((b) => b.querySelector("svg") && !b.textContent)!);
+    fireEvent.change(screen.getByDisplayValue("Old Case"), { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    expect(await screen.findByText("Title is required.")).toBeTruthy();
+    expect(m.updateDoc).not.toHaveBeenCalled();
   });
 });

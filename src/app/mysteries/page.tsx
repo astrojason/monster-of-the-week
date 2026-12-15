@@ -173,11 +173,16 @@ function MysteryRow({
   };
 
   const handleSave = async () => {
-    setSaving(true);
     setError("");
+    if (!form.title.trim()) {
+      setError("Title is required.");
+      return;
+    }
+    setSaving(true);
     try {
-      await updateDoc(doc(db, "mysteries", mystery.id), form);
-      onUpdate({ ...mystery, ...form });
+      const data = { ...form, title: form.title.trim() };
+      await updateDoc(doc(db, "mysteries", mystery.id), data);
+      onUpdate({ ...mystery, ...data });
       showToast("Mystery saved");
     } catch (err) {
       setError(errorMessage(err));
