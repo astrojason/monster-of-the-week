@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MAX_TRANSCRIPT_BYTES, adjacentSessions, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
+import { MAX_TRANSCRIPT_BYTES, sessionFilename, sessionMarkdown, adjacentSessions, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
 
 const at = (utc: string) => sundayOnOrBefore(new Date(utc));
 
@@ -59,5 +59,22 @@ describe("adjacentSessions", () => {
   });
   it("has neither when the session isn't in the list", () => {
     expect(adjacentSessions(list, "x")).toEqual({ previous: null, next: null });
+  });
+});
+
+describe("session export", () => {
+  const session = { sessionNumber: 2, date: "2026-12-06", summary: "They found the well.", transcript: "GM: hello" };
+  it("combines the recap and transcript under headings", () => {
+    const md = sessionMarkdown("The Well", session);
+    expect(md).toContain("# The Well: Session 2 (2026-12-06)");
+    expect(md).toContain("## Recap\n\nThey found the well.");
+    expect(md).toContain("## Transcript\n\nGM: hello");
+  });
+  it("leaves out sections that are empty", () => {
+    const md = sessionMarkdown("The Well", { ...session, transcript: "" });
+    expect(md).not.toContain("Transcript");
+  });
+  it("builds a safe filename", () => {
+    expect(sessionFilename("The Well / Part 1?", session)).toBe("the-well-part-1-session-2.md");
   });
 });

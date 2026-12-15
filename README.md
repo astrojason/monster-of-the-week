@@ -10,6 +10,7 @@ A dark-themed campaign tracker for the Monster of the Week TTRPG. Track hunters,
 - **Mysteries & Sessions** - Organize your campaign into mysteries with session notes
 - **Links** - Named links on each hunter that open in a new tab
 - **Dice Roller** - Click a stat to roll 2d6 + modifier; the Keeper sees results live
+- **Session Navigation & Export** - Previous/next links between sessions, a status filter on mysteries, and a Markdown download of any session's recap and transcript
 - **Transcript Rendering** - Upload markdown transcripts and view them formatted in-app
 - **Google Sign-In + Grants** - Real per-person auth via Firebase Auth; a Keeper grants Player or Keeper access to specific Google accounts from an in-app admin screen
 

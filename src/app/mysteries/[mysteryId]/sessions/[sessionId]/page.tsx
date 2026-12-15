@@ -6,7 +6,7 @@ import { ErrorToast } from "@/components/ErrorToast";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useEffect, useState, use } from "react";
-import { adjacentSessions, readTranscript } from "@/lib/sessions";
+import { adjacentSessions, downloadText, readTranscript, sessionFilename, sessionMarkdown } from "@/lib/sessions";
 import { collection, doc, getDoc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
@@ -20,6 +20,7 @@ import remarkBreaks from "remark-breaks";
 import {
   ArrowLeft,
   ChevronLeft,
+  Download,
   ChevronRight,
   Calendar,
   FileText,
@@ -131,17 +132,37 @@ export default function SessionDetailPage({
               Session {session.sessionNumber}
             </h1>
           </div>
-          {role === "keeper" && (
+          <div className="flex items-center gap-4">
             <button
-              onClick={() => setEditingSession(true)}
-              className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
+              onClick={() => {
+                try {
+                  downloadText(sessionFilename(mystery.title, session), sessionMarkdown(mystery.title, session));
+                  showToast("Session downloaded");
+                } catch (err) {
+                  setError(errorMessage(err));
+                }
+              }}
+              disabled={!session.summary && !session.transcript}
+              title="Download recap and transcript as Markdown"
+              className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors disabled:opacity-40"
             >
-              <Edit className="w-4 h-4" />
-              Edit
+              <Download className="w-4 h-4" />
+              Download
             </button>
-          )}
+            {role === "keeper" && (
+              <button
+                onClick={() => setEditingSession(true)}
+                className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
+              >
+                <Edit className="w-4 h-4" />
+                Edit
+              </button>
+            )}
+          </div>
         </div>
       </div>
+
+      <ErrorToast error={error} />
 
       {/* Tabs */}
       <div className="flex border-b border-border mb-6">

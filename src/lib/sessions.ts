@@ -59,3 +59,31 @@ export function adjacentSessions<T extends { id: string; sessionNumber: number }
   if (i < 0) return { previous: null, next: null };
   return { previous: sorted[i - 1] ?? null, next: sorted[i + 1] ?? null };
 }
+
+/** A session's recap and transcript as one Markdown document, skipping whichever is empty. */
+export function sessionMarkdown(
+  mysteryTitle: string,
+  s: Pick<Session, "sessionNumber" | "date" | "summary" | "transcript">
+): string {
+  const parts = [`# ${mysteryTitle}: Session ${s.sessionNumber} (${s.date})`];
+  if (s.summary.trim()) parts.push(`## Recap\n\n${s.summary.trim()}`);
+  if (s.transcript.trim()) parts.push(`## Transcript\n\n${s.transcript.trim()}`);
+  return parts.join("\n\n") + "\n";
+}
+
+export function sessionFilename(mysteryTitle: string, s: Pick<Session, "sessionNumber">): string {
+  const slug = mysteryTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "mystery";
+  return `${slug}-session-${s.sessionNumber}.md`;
+}
+
+/** Saves text as a file through the browser's download. */
+export function downloadText(filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
