@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "@/components/MarkdownField";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { STRIPE } from "@/lib/styles";
@@ -225,14 +226,14 @@ function MysteryRow({
         <div className="space-y-3">
           <ErrorToast error={error} />
           {discardDialog}
-          <input
+          <MarkdownField
             value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
+            onChange={(v) => setForm({ ...form, title: v })}
             className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
           />
-          <textarea
+          <MarkdownField multiline
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            onChange={(v) => setForm({ ...form, description: v })}
             className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
             rows={2}
           />
@@ -369,9 +370,9 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
         <div className="space-y-3">
           <div>
             <label className="block text-xs text-muted mb-1">Title *</label>
-            <input
+            <MarkdownField
               value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              onChange={(v) => setForm({ ...form, title: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               placeholder="Mystery title"
               autoFocus
@@ -379,9 +380,9 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
           </div>
           <div>
             <label className="block text-xs text-muted mb-1">Description</label>
-            <textarea
+            <MarkdownField multiline
               value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              onChange={(v) => setForm({ ...form, description: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={3}
               placeholder="Brief description of the mystery"

@@ -117,4 +117,15 @@ describe("MysteriesPage sessions", () => {
     expect(screen.getByText("Open Case")).toBeTruthy();
     expect(screen.queryByText("Closed Case")).toBeNull();
   });
+
+  it("previews the Markdown of a new mystery's description before it is created", async () => {
+    render(<MysteriesPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /new mystery/i }));
+    fireEvent.change(screen.getByPlaceholderText("Brief description of the mystery"), {
+      target: { value: "A **cursed** well" },
+    });
+    fireEvent.click(screen.getAllByRole("tab", { name: "Preview" })[1]);
+    expect(screen.getByText("cursed").tagName).toBe("STRONG");
+    expect(screen.queryByPlaceholderText("Brief description of the mystery")).toBeNull();
+  });
 });

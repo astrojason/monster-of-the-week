@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "./MarkdownField";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { HunterLink } from "@/lib/types";
@@ -19,13 +20,15 @@ export function LinksField({ links, onChange }: { links: HunterLink[]; onChange:
       <legend className="block text-xs text-muted mb-1">Links</legend>
       {links.map((link, i) => (
         <div key={i} className={`flex gap-2 rounded p-1 ${STRIPE}`}>
-          <input
-            value={link.name}
-            onChange={(e) => update(i, { name: e.target.value })}
-            aria-label={`Link ${i + 1} name`}
-            placeholder="Name"
-            className={`w-1/3 ${INPUT}`}
-          />
+          <div className="w-1/3 min-w-0">
+            <MarkdownField
+              value={link.name}
+              onChange={(v) => update(i, { name: v })}
+              aria-label={`Link ${i + 1} name`}
+              placeholder="Name"
+              className={`w-full ${INPUT}`}
+            />
+          </div>
           <input
             value={link.url}
             onChange={(e) => update(i, { url: e.target.value })}

@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "@/components/MarkdownField";
 import { Markdown } from "@/components/Markdown";
 import { ErrorToast } from "@/components/ErrorToast";
 import { BusyOverlay } from "@/components/BusyOverlay";
@@ -256,10 +257,10 @@ export default function AdminPage() {
                   <label htmlFor={`edit-name-${grant.email}`} className="sr-only">
                     Edit name
                   </label>
-                  <input
+                  <MarkdownField
                     id={`edit-name-${grant.email}`}
                     value={nameDraft}
-                    onChange={(e) => setNameDraft(e.target.value)}
+                    onChange={(v) => setNameDraft(v)}
                     className="flex-1 bg-background border border-border rounded px-2 py-1 text-sm focus:outline-none focus:border-accent"
                     placeholder={grant.email}
                     autoFocus

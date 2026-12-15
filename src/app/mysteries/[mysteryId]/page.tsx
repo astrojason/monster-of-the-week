@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "@/components/MarkdownField";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { STRIPE } from "@/lib/styles";
@@ -382,9 +383,9 @@ function CreateSessionModal({
           </div>
           <div>
             <label className="block text-xs text-muted mb-1">Summary</label>
-            <textarea
+            <MarkdownField multiline
               value={form.summary}
-              onChange={(e) => setForm({ ...form, summary: e.target.value })}
+              onChange={(v) => setForm({ ...form, summary: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={3}
               placeholder="Brief summary of the session"

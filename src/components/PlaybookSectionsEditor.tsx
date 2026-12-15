@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "./MarkdownField";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { PlaybookOptionField, PlaybookOptionFieldKind, PlaybookOptionSection } from "@/lib/playbookOptions";
@@ -159,7 +160,7 @@ export function PlaybookSectionsEditor({ json, onChange }: { json: string; onCha
             </div>
             <Labeled text="Description" name={`${name} description`}>
               {(aria) => (
-                <textarea aria-label={aria} value={section.description ?? ""} onChange={(e) => update(i, { ...section, description: e.target.value })} rows={2} className={INPUT} />
+                <MarkdownField multiline aria-label={aria} value={section.description ?? ""} onChange={(v) => update(i, { ...section, description: v })} rows={2} className={INPUT} />
               )}
             </Labeled>
             <label className="flex items-center gap-2 text-xs">

@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "./MarkdownField";
 import { useState } from "react";
 import { STRIPE } from "@/lib/styles";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -159,10 +160,10 @@ function Field({
         <label htmlFor={fieldId} className="block text-xs text-muted mb-1">
           {field.label}
         </label>
-        <textarea
+        <MarkdownField multiline
           id={fieldId}
           value={value[0] || ""}
-          onChange={(e) => onChange(e.target.value ? [e.target.value] : [])}
+          onChange={(v) => onChange(v ? [v] : [])}
           placeholder={field.placeholder}
           rows={2}
           className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
@@ -223,10 +224,10 @@ function Field({
           {field.allowCustom && <option value={CUSTOM_CHOICE}>{CUSTOM_CHOICE}</option>}
         </select>
         {isCustom && (
-          <input
+          <MarkdownField
             type="text"
             value={current}
-            onChange={(e) => onChange(e.target.value ? [e.target.value] : [])}
+            onChange={(v) => onChange(v ? [v] : [])}
             placeholder={`Write in ${field.label.toLowerCase()}`}
             autoFocus
             className="mt-1 w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
