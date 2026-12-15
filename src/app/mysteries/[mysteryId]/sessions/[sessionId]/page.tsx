@@ -15,6 +15,8 @@ import { LoginForm } from "@/components/LoginForm";
 import { NotesSection } from "@/components/NotesSection";
 import type { Mystery, Session } from "@/lib/types";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { deleteSession } from "@/lib/campaign";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
@@ -23,6 +25,7 @@ import {
   ChevronLeft,
   Download,
   Search,
+  Trash2,
   ChevronRight,
   Calendar,
   FileText,
@@ -51,6 +54,8 @@ export default function SessionDetailPage({
   const [editingSession, setEditingSession] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (status !== "authorized") return;
@@ -153,6 +158,15 @@ export default function SessionDetailPage({
               <Download className="w-4 h-4" />
               Download
             </button>
+            {role === "keeper" && (
+              <button
+                onClick={() => setConfirmingDelete(true)}
+                className="flex items-center gap-1.5 text-sm text-muted hover:text-danger transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete
+              </button>
+            )}
             {role === "keeper" && (
               <button
                 onClick={() => setEditingSession(true)}
@@ -307,6 +321,22 @@ export default function SessionDetailPage({
             </Link>
           )}
         </nav>
+      )}
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          title={`Delete session ${session.sessionNumber}`}
+          message={`Session ${session.sessionNumber} of ${mystery.title} (${session.date}) will be permanently deleted${
+            session.transcript ? ", including its transcript" : ""
+          }, along with its recap and notes. This can't be undone.`}
+          confirmLabel="Delete session"
+          onClose={() => setConfirmingDelete(false)}
+          onConfirm={async () => {
+            await deleteSession(mysteryId, sessionId);
+            showToast("Session deleted");
+            router.push(`/mysteries/${mysteryId}`);
+          }}
+        />
       )}
 
       {/* Edit Session Modal (Keeper only) */}

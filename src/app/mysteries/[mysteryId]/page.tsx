@@ -24,6 +24,9 @@ import { Markdown } from "@/components/Markdown";
 import type { Mystery, Session } from "@/lib/types";
 import { nextSessionNumber, readTranscript, sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { deleteMystery } from "@/lib/campaign";
 import {
   ArrowLeft,
   Plus,
@@ -34,6 +37,7 @@ import {
   Upload,
   CheckCircle,
   RotateCcw,
+  Trash2,
 } from "lucide-react";
 
 export default function MysteryDetailPage({
@@ -48,6 +52,8 @@ export default function MysteryDetailPage({
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [togglingStatus, setTogglingStatus] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const router = useRouter();
   const [error, setError] = useState("");
 
   const toggleMysteryStatus = async () => {
@@ -139,6 +145,15 @@ export default function MysteryDetailPage({
             </span>
           </div>
           {role === "keeper" && (
+            <div className="flex items-center gap-2">
+            <button
+              onClick={() => setConfirmingDelete(true)}
+              aria-label="Delete mystery"
+              title="Delete mystery"
+              className="text-muted hover:text-danger transition-colors p-1.5"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
             <button
               onClick={toggleMysteryStatus}
               disabled={togglingStatus}
@@ -161,6 +176,7 @@ export default function MysteryDetailPage({
                 </>
               )}
             </button>
+            </div>
           )}
         </div>
         {mystery.description && (
@@ -237,6 +253,20 @@ export default function MysteryDetailPage({
             </Link>
           ))}
         </div>
+      )}
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          title={`Delete ${mystery.title}`}
+          message={`"${mystery.title}" and its ${sessions.length} session${sessions.length === 1 ? "" : "s"} (recaps, transcripts and notes) will be permanently deleted. This can't be undone.`}
+          confirmLabel="Delete mystery"
+          onClose={() => setConfirmingDelete(false)}
+          onConfirm={async () => {
+            await deleteMystery(mysteryId);
+            showToast("Mystery deleted");
+            router.push("/mysteries");
+          }}
+        />
       )}
 
       {showCreate && (
