@@ -118,14 +118,17 @@ describe("MysteriesPage sessions", () => {
     expect(screen.queryByText("Closed Case")).toBeNull();
   });
 
-  it("previews the Markdown of a new mystery's description before it is created", async () => {
+  it("edits a new mystery's description live and switches to the Markdown source", async () => {
     render(<MysteriesPage />);
     fireEvent.click(await screen.findByRole("button", { name: /new mystery/i }));
+    // Multi-line fields start in the live editor, which formats as you go.
+    expect(screen.getByRole("tab", { name: "Live" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "Markdown" }));
     fireEvent.change(screen.getByPlaceholderText("Brief description of the mystery"), {
       target: { value: "A **cursed** well" },
     });
-    fireEvent.click(screen.getAllByRole("tab", { name: "Preview" })[1]);
-    expect(screen.getByText("cursed").tagName).toBe("STRONG");
+    fireEvent.click(screen.getByRole("tab", { name: "Live" }));
+    expect((await screen.findByText("cursed")).tagName).toBe("STRONG");
     expect(screen.queryByPlaceholderText("Brief description of the mystery")).toBeNull();
   });
 });

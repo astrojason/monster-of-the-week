@@ -50,3 +50,19 @@ describe("NotesSection keeper notes loading", () => {
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
   });
 });
+
+describe("NotesSection when keeper notes failed to load", () => {
+  it("explains and offers no Edit for them, so unloaded notes can't be overwritten", () => {
+    render(
+      <NotesSection
+        playerNotes=""
+        keeperNotes=""
+        keeperNotesFailed
+        onSavePlayerNotes={vi.fn()}
+        onSaveKeeperNotes={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/couldn't load the keeper notes/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+  });
+});

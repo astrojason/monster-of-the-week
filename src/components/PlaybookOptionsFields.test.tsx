@@ -99,6 +99,8 @@ describe("PlaybookOptionsFields", () => {
     await userEvent.type(screen.getByLabelText("Corruption"), "3");
     expect(onChange).toHaveBeenCalledWith({ fate: { corruption: ["3"] } });
 
+    // Text fields are edited live by default; the Markdown tab is the plain textarea.
+    await userEvent.click(screen.getByRole("tab", { name: "Markdown" }));
     await userEvent.type(screen.getByLabelText("Notes"), "x");
     expect(onChange).toHaveBeenCalledWith({ fate: { notes: ["x"] } });
   });
@@ -118,7 +120,7 @@ describe("PlaybookOptionsFields", () => {
         onChange={onChange}
       />
     );
-    expect(screen.getByDisplayValue("Sal")).toBeInTheDocument();
+    expect(screen.getByText("Sal")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /remove crew member 1/i }));
     expect(onChange).not.toHaveBeenCalledWith({ crew: [] });

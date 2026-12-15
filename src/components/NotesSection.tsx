@@ -15,6 +15,8 @@ interface NotesSectionProps {
   keeperNotes: string;
   /** True while the Keeper-only notes are still being fetched. */
   keeperNotesLoading?: boolean;
+  /** The Keeper notes couldn't be read, so they can't be edited (saving would replace them). */
+  keeperNotesFailed?: boolean;
   onSavePlayerNotes: (notes: string) => Promise<void>;
   onSaveKeeperNotes: (notes: string) => Promise<void>;
 }
@@ -23,6 +25,7 @@ export function NotesSection({
   playerNotes,
   keeperNotes,
   keeperNotesLoading = false,
+  keeperNotesFailed = false,
   onSavePlayerNotes,
   onSaveKeeperNotes,
 }: NotesSectionProps) {
@@ -138,7 +141,7 @@ export function NotesSection({
               Keeper Notes
               <span className="text-muted normal-case tracking-normal">(only you can see this)</span>
             </div>
-            {!editingKeeper && !keeperNotesLoading && (
+            {!editingKeeper && !keeperNotesLoading && !keeperNotesFailed && (
               <button
                 onClick={() => {
                   setKeeperDraft(keeperNotes);
@@ -180,6 +183,8 @@ export function NotesSection({
                 </button>
               </div>
             </div>
+          ) : keeperNotesFailed ? (
+            <p className="text-sm text-danger">Couldn&apos;t load the keeper notes, so they can&apos;t be edited right now.</p>
           ) : keeperNotesLoading ? (
             <Loader2 role="status" aria-label="Loading keeper notes" className="w-4 h-4 animate-spin text-accent" />
           ) : (

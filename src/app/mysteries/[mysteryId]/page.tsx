@@ -196,6 +196,7 @@ export default function MysteryDetailPage({
           playerNotes={mystery.playerNotes || ""}
           keeperNotes={keeperNotes.text}
           keeperNotesLoading={keeperNotes.loading}
+          keeperNotesFailed={keeperNotes.failed}
           onSavePlayerNotes={async (notes) => {
             await updateDoc(doc(db, "mysteries", mysteryId), { playerNotes: notes });
             setMystery({ ...mystery, playerNotes: notes });

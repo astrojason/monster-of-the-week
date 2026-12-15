@@ -291,6 +291,7 @@ export default function SessionDetailPage({
           playerNotes={session.playerNotes || ""}
           keeperNotes={keeperNotes.text}
           keeperNotesLoading={keeperNotes.loading}
+          keeperNotesFailed={keeperNotes.failed}
           onSavePlayerNotes={async (notes) => {
             await updateDoc(sessionDocRef, { playerNotes: notes });
             setSession({ ...session, playerNotes: notes });

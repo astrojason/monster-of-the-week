@@ -5,6 +5,7 @@ import { Bold, Code, Italic, Link2, List, Strikethrough } from "lucide-react";
 import { applyFormat, type MarkdownFormat } from "@/lib/markdownFormat";
 import { splitCommaList } from "@/lib/commaList";
 import { Markdown } from "./Markdown";
+import { MarkdownEditor } from "./MarkdownEditor";
 
 const TOOLS: { format: MarkdownFormat; label: string; Icon: typeof Bold }[] = [
   { format: "bold", label: "Bold", Icon: Bold },
@@ -27,11 +28,14 @@ interface MarkdownFieldProps extends FieldProps {
 }
 
 /**
- * Any field whose text is displayed as Markdown: Write (with formatting buttons) and Preview, which renders it
- * exactly as it will appear. The field itself is a normal input or textarea, so labels and placeholders work.
+ * Any field whose text is displayed as Markdown.
+ * - Multi-line text is edited live (formatted as you type); the "Markdown" tab edits the source instead.
+ * - One-line fields and comma lists are plain inputs with a Preview tab showing how they will be displayed.
  */
 export function MarkdownField({ value, onChange, multiline = false, commaList = false, className = "", ...field }: MarkdownFieldProps) {
-  const [mode, setMode] = useState<"write" | "preview">("write");
+  // Live editing suits prose, not a one-line name or a comma-separated list.
+  const live = multiline && !commaList;
+  const [mode, setMode] = useState<"live" | "write" | "preview">(live ? "live" : "write");
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const format = (f: MarkdownFormat) => {
@@ -46,7 +50,7 @@ export function MarkdownField({ value, onChange, multiline = false, commaList = 
     });
   };
 
-  const tab = (m: "write" | "preview", label: string) => (
+  const tab = (m: "live" | "write" | "preview", label: string) => (
     <button
       type="button"
       role="tab"
@@ -83,8 +87,8 @@ export function MarkdownField({ value, onChange, multiline = false, commaList = 
     <div>
       <div className="flex items-center justify-between gap-2 mb-1">
         <div role="tablist" aria-label="Edit mode" className="flex gap-1">
-          {tab("write", "Write")}
-          {tab("preview", "Preview")}
+          {live ? tab("live", "Live") : tab("write", "Write")}
+          {live ? tab("write", "Markdown") : tab("preview", "Preview")}
         </div>
         {mode === "write" && multiline && (
           <div className="flex gap-0.5" role="toolbar" aria-label="Formatting">
@@ -103,7 +107,21 @@ export function MarkdownField({ value, onChange, multiline = false, commaList = 
           </div>
         )}
       </div>
-      {mode === "write" ? (
+      {mode === "live" ? (
+        <MarkdownEditor
+          value={value}
+          onChange={onChange}
+          placeholder={field.placeholder}
+          aria-label={field["aria-label"] ?? (field.id ? undefined : field.placeholder)}
+          labelFor={field.id}
+          autoFocus={field.autoFocus}
+          className={
+            className.includes("text-xs")
+              ? "min-h-[60px] px-2 py-1.5 text-xs"
+              : "min-h-[80px] px-3 py-2 text-sm"
+          }
+        />
+      ) : mode === "write" ? (
         multiline ? (
           <textarea {...field} ref={ref} value={value} onChange={(e) => onChange(e.target.value)} className={className} />
         ) : (

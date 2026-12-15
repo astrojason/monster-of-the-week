@@ -371,6 +371,7 @@ describe("HunterCard keeper notes", () => {
     await screen.findByText("old");
     const edits = screen.getAllByRole("button", { name: "Edit" });
     fireEvent.click(edits[edits.length - 1]);
+    fireEvent.click(screen.getByRole("tab", { name: "Markdown" }));
     fireEvent.change(screen.getByPlaceholderText(/private keeper notes/i), { target: { value: "new" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(saveKeeperNotes).toHaveBeenCalledWith(["hunters", "h1"], "new"));

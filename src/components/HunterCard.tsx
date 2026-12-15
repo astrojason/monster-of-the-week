@@ -439,7 +439,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   <Lock className="w-3 h-3" />
                   Keeper Only
                 </span>
-                {!editingKeeperNotes && !keeperNotes.loading && (
+                {!editingKeeperNotes && !keeperNotes.loading && !keeperNotes.failed && (
                   <button
                     onClick={() => { setKeeperNotesDraft(keeperNotes.text); setEditingKeeperNotes(true); }}
                     className="text-xs text-accent hover:text-accent-hover"
@@ -470,7 +470,9 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
                   </div>
                 </div>
               ) : (
-                keeperNotes.loading ? (
+                keeperNotes.failed ? (
+                  <p className="text-xs text-danger">Couldn&apos;t load the keeper notes.</p>
+                ) : keeperNotes.loading ? (
                   <Loader2 role="status" aria-label="Loading keeper notes" className="w-3 h-3 animate-spin text-accent" />
                 ) : keeperNotes.text ? (
                   <Markdown text={keeperNotes.text} className="text-xs" />
