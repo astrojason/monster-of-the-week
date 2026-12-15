@@ -23,6 +23,8 @@ import { PlaybookSectionsEditor } from "@/components/PlaybookSectionsEditor";
 import { cleanSections, parseSections } from "@/lib/parseSections";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { showToast } from "@/lib/toast";
+import { buildBackup } from "@/lib/backup";
+import { downloadText } from "@/lib/sessions";
 import { cannotRemoveReason } from "@/lib/grants";
 import { STRIPE } from "@/lib/styles";
 import type { AccessRequest, Hunter, Grant } from "@/lib/types";
@@ -36,7 +38,7 @@ import {
   savePlaybookOptionOverride,
   type PlaybookOptionOverrides,
 } from "@/lib/playbookOptionsStore";
-import { Loader2, Pencil, Save, Shield, Trash2, User, Users, X } from "lucide-react";
+import { Download, Loader2, Pencil, Save, Shield, Trash2, User, Users, X } from "lucide-react";
 
 export default function AdminPage() {
   const { status, role, user } = useAuth();
@@ -54,6 +56,7 @@ export default function AdminPage() {
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
 
   const [optionOverrides, setOptionOverrides] = useState<PlaybookOptionOverrides>({});
   const [selectedPlaybook, setSelectedPlaybook] = useState(PLAYBOOK_LIST[0]);
@@ -138,6 +141,20 @@ export default function AdminPage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const downloadBackup = async () => {
+    setBackingUp(true);
+    setError("");
+    try {
+      const backup = await buildBackup();
+      downloadText(`motw-backup-${backup.exportedAt.slice(0, 10)}.json`, JSON.stringify(backup, null, 2), "application/json");
+      showToast("Backup downloaded");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBackingUp(false);
     }
   };
 
@@ -337,6 +354,22 @@ export default function AdminPage() {
           onConfirm={resetSections}
         />
       )}
+
+      <div className="flex items-center gap-2 mt-10 mb-3">
+        <Download className="w-5 h-5 text-accent" />
+        <h1 className="text-2xl font-bold">Backup</h1>
+      </div>
+      <p className="text-sm text-muted mb-3">
+        Download every hunter, mystery, session, grant and playbook override as one JSON file.
+      </p>
+      <button
+        onClick={downloadBackup}
+        disabled={backingUp}
+        className="flex items-center gap-2 border border-border text-sm px-4 py-2 rounded-md hover:bg-surface-hover transition-colors disabled:opacity-50"
+      >
+        {backingUp ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+        {backingUp ? "Preparing backup…" : "Download backup"}
+      </button>
 
       <div className="flex items-center gap-2 mt-10 mb-6">
         <Pencil className="w-5 h-5 text-accent" />

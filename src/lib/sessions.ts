@@ -77,8 +77,8 @@ export function sessionFilename(mysteryTitle: string, s: Pick<Session, "sessionN
 }
 
 /** Saves text as a file through the browser's download. */
-export function downloadText(filename: string, text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+export function downloadText(filename: string, text: string, type = "text/markdown"): void {
+  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
