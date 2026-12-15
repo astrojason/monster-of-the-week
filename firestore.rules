@@ -36,7 +36,12 @@ service cloud.firestore {
 
     match /rolls/{rollId} {
       allow read, delete: if isKeeper();
-      allow create: if isGranted() && request.resource.data.rolledBy == email() && (
+      allow create: if isGranted() && request.resource.data.rolledBy == email() &&
+        request.resource.data.keys().hasOnly(
+          ['hunterId', 'hunterName', 'stat', 'dice', 'modifier', 'total', 'outcome', 'rolledBy', 'rolledAt']) &&
+        request.resource.data.stat in ['charm', 'cool', 'sharp', 'tough', 'weird'] &&
+        request.resource.data.outcome in ['success', 'mixed', 'miss'] &&
+        request.resource.data.dice is list && request.resource.data.dice.size() == 2 && (
         isKeeper() ||
         email() in get(/databases/$(database)/documents/hunters/$(request.resource.data.hunterId)).data.playerEmails);
     }
