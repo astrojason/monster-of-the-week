@@ -289,3 +289,38 @@ describe("HunterCard links", () => {
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 });
+
+describe("HunterCard level up", () => {
+  beforeEach(() => {
+    vi.mocked(updateDoc).mockReset();
+    vi.mocked(updateDoc).mockResolvedValue(undefined);
+    mockedUseAuth.mockReturnValue({
+      user: { email: "steve@example.com" } as never,
+      role: "player",
+      status: "authorized",
+      error: "",
+      signIn: vi.fn(),
+      logout: vi.fn(),
+    });
+  });
+
+  it("offers no level up before 5 experience", () => {
+    render(<HunterCard hunter={makeHunter({ playerEmails: ["steve@example.com"], experience: 4 })} onUpdate={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /take an advance/i })).toBeNull();
+  });
+
+  it("asks first, then clears experience", async () => {
+    const onUpdate = vi.fn();
+    render(<HunterCard hunter={makeHunter({ playerEmails: ["steve@example.com"], experience: 5 })} onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole("button", { name: /take an advance/i }));
+    expect(updateDoc).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Level up" }));
+    await waitFor(() => expect(updateDoc).toHaveBeenCalledWith(undefined, { experience: 0 }));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ experience: 0 })));
+  });
+
+  it("is not offered to someone who can't edit the hunter", () => {
+    render(<HunterCard hunter={makeHunter({ playerEmails: ["other@example.com"], experience: 5 })} onUpdate={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /take an advance/i })).toBeNull();
+  });
+});

@@ -42,6 +42,7 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
   // `id` remounts the roller, so clicking a stat again throws again.
   const [rolling, setRolling] = useState<{ stat: keyof Hunter["stats"]; id: number } | null>(null);
   const [confirmingArchive, setConfirmingArchive] = useState(false);
+  const [confirmingLevelUp, setConfirmingLevelUp] = useState(false);
 
   const isDoomed = hunter.luck >= 7;
   const isDead = hunter.harm >= 7;
@@ -123,6 +124,12 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
     await updateDoc(doc(db, "hunters", hunter.id), { archived });
     onUpdate({ ...hunter, archived });
     showToast(`${hunter.name} ${archived ? "archived" : "restored"}`);
+  };
+
+  const levelUp = async () => {
+    await updateDoc(doc(db, "hunters", hunter.id), { experience: 0 });
+    onUpdate({ ...hunter, experience: 0 });
+    showToast(`${hunter.name} levelled up`);
   };
 
   const handleTrackerToggle = (field: "luck" | "harm" | "experience", index: number) => {
@@ -349,6 +356,16 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
             />
           </div>
 
+          {canLevelUp && canEditTrackers && (
+            <button
+              onClick={() => setConfirmingLevelUp(true)}
+              className="mt-2 w-full flex items-center justify-center gap-1 text-xs border border-success text-success hover:bg-success/10 rounded py-1 transition-colors"
+            >
+              <Sparkles className="w-3 h-3" />
+              Level up: take an advance
+            </button>
+          )}
+
           <ErrorToast error={error} />
 
           {/* Player Notes */}
@@ -459,6 +476,16 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
           modifier={hunter.stats[rolling.stat]}
           onRoll={recordRoll}
           onClose={() => setRolling(null)}
+        />
+      )}
+
+      {confirmingLevelUp && (
+        <ConfirmDialog
+          title={`Level up ${hunter.name}`}
+          message={`${hunter.name} takes an advance and the ${hunter.experience} marked experience is cleared back to 0. Choose the advance on the hunter's sheet afterwards.`}
+          confirmLabel="Level up"
+          onClose={() => setConfirmingLevelUp(false)}
+          onConfirm={levelUp}
         />
       )}
 
