@@ -13,6 +13,7 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import { NotesSection } from "@/components/NotesSection";
+import { Markdown } from "@/components/Markdown";
 import type { Mystery, Session } from "@/lib/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -215,10 +216,8 @@ export default function SessionDetailPage({
       {activeTab === "recap" && (
         <div>
           {session.summary ? (
-            <div className="bg-surface border border-border rounded-lg p-6 prose-dark">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {session.summary}
-              </ReactMarkdown>
+            <div className="bg-surface border border-border rounded-lg p-6">
+              <Markdown text={session.summary} />
             </div>
           ) : (
             <div className="text-center py-12 text-muted bg-surface border border-border rounded-lg">
