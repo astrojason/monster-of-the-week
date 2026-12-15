@@ -3,6 +3,7 @@
 import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { collection, addDoc, getDocs, orderBy, query } from "firebase/firestore";
+import { splitCommaList } from "@/lib/commaList";
 import { db } from "@/lib/firebase";
 import type { Grant, Hunter, HunterLink } from "@/lib/types";
 import type { PlaybookOptionValues } from "@/lib/playbookOptions";
@@ -89,9 +90,9 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
           tough: Number(form.tough),
           weird: Number(form.weird),
         },
-        moves: form.moves.split(",").map((s) => s.trim()).filter(Boolean),
-        gear: form.gear.split(",").map((s) => s.trim()).filter(Boolean),
-        options: form.options.split(",").map((s) => s.trim()).filter(Boolean),
+        moves: splitCommaList(form.moves),
+        gear: splitCommaList(form.gear),
+        options: splitCommaList(form.options),
         playbookOptions,
         luck: 0,
         harm: 0,

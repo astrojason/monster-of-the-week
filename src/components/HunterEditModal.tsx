@@ -3,6 +3,7 @@
 import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { doc, updateDoc, collection, getDocs, orderBy, query } from "firebase/firestore";
+import { splitCommaList } from "@/lib/commaList";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import type { Grant, Hunter, HunterLink } from "@/lib/types";
@@ -92,9 +93,9 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
           tough: Number(form.tough),
           weird: Number(form.weird),
         },
-        moves: form.moves.split(",").map((s) => s.trim()).filter(Boolean),
-        gear: form.gear.split(",").map((s) => s.trim()).filter(Boolean),
-        options: form.options.split(",").map((s) => s.trim()).filter(Boolean),
+        moves: splitCommaList(form.moves),
+        gear: splitCommaList(form.gear),
+        options: splitCommaList(form.options),
         playbookOptions,
         notes: form.notes,
         links: cleanLinks(links),
