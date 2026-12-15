@@ -176,6 +176,16 @@ describe("AdminPage", () => {
     expect(deleteDocMock).toHaveBeenCalledWith("accessRequests/new@example.com");
   });
 
+  it("won't let a keeper remove their own access", async () => {
+    mockData({ grants: [{ id: "keeper@example.com", role: "keeper" }, { id: "k2@example.com", role: "keeper" }] });
+    asKeeper();
+    render(<AdminPage />);
+    const own = await screen.findByRole("button", { name: "Remove access for keeper@example.com" });
+    expect(own).toBeDisabled();
+    expect(own).toHaveAttribute("title", "You can't remove your own access.");
+    expect(screen.getByRole("button", { name: "Remove access for k2@example.com" })).toBeEnabled();
+  });
+
   it("asks before removing access", async () => {
     mockData({ grants: [{ id: "steve@example.com", role: "player" }] });
     asKeeper();

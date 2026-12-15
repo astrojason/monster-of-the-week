@@ -23,6 +23,7 @@ import { PlaybookSectionsEditor } from "@/components/PlaybookSectionsEditor";
 import { cleanSections, parseSections } from "@/lib/parseSections";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { showToast } from "@/lib/toast";
+import { cannotRemoveReason } from "@/lib/grants";
 import { STRIPE } from "@/lib/styles";
 import type { AccessRequest, Hunter, Grant } from "@/lib/types";
 import { PLAYBOOK_LIST, playbookSlug } from "@/lib/playbooks";
@@ -282,9 +283,10 @@ export default function AdminPage() {
                     </button>
                     <button
                       onClick={() => setRemovingGrant(grant)}
+                      disabled={!!cannotRemoveReason(grant, grants, user?.email ?? "")}
                       aria-label={`Remove access for ${grant.email}`}
-                      className="text-muted hover:text-danger transition-colors p-1"
-                      title="Remove access"
+                      className="text-muted hover:text-danger transition-colors p-1 disabled:opacity-30 disabled:hover:text-muted"
+                      title={cannotRemoveReason(grant, grants, user?.email ?? "") ?? "Remove access"}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
