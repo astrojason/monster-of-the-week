@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "./MarkdownField";
 import { useState } from "react";
 import { MessageSquare, Lock, Save, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -91,9 +92,9 @@ export function NotesSection({
         </div>
         {editingPlayer ? (
           <div>
-            <textarea
+            <MarkdownField multiline
               value={playerDraft}
-              onChange={(e) => setPlayerDraft(e.target.value)}
+              onChange={(v) => setPlayerDraft(v)}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent resize-y min-h-[80px]"
               placeholder="Add notes visible to all players... (Markdown supported)"
               autoFocus
@@ -151,9 +152,9 @@ export function NotesSection({
           </div>
           {editingKeeper ? (
             <div>
-              <textarea
+              <MarkdownField multiline
                 value={keeperDraft}
-                onChange={(e) => setKeeperDraft(e.target.value)}
+                onChange={(v) => setKeeperDraft(v)}
                 className="w-full bg-background border border-accent/30 rounded px-3 py-2 text-sm focus:outline-none focus:border-accent resize-y min-h-[80px]"
                 placeholder="Add private keeper notes... (Markdown supported)"
                 autoFocus

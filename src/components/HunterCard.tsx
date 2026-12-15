@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "./MarkdownField";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useState } from "react";
 import { addDoc, collection, doc, updateDoc } from "firebase/firestore";
@@ -402,9 +403,9 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
             </div>
             {editingPlayerNotes ? (
               <div>
-                <textarea
+                <MarkdownField multiline
                   value={playerNotesDraft}
-                  onChange={(e) => setPlayerNotesDraft(e.target.value)}
+                  onChange={(v) => setPlayerNotesDraft(v)}
                   className="w-full bg-background border border-border rounded px-2 py-1.5 text-xs focus:outline-none focus:border-accent resize-y min-h-[60px]"
                   placeholder="Notes visible to all players... (Markdown supported)"
                   autoFocus
@@ -449,9 +450,9 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
               </div>
               {editingKeeperNotes ? (
                 <div>
-                  <textarea
+                  <MarkdownField multiline
                     value={keeperNotesDraft}
-                    onChange={(e) => setKeeperNotesDraft(e.target.value)}
+                    onChange={(v) => setKeeperNotesDraft(v)}
                     className="w-full bg-background border border-accent/30 rounded px-2 py-1.5 text-xs focus:outline-none focus:border-accent resize-y min-h-[60px]"
                     placeholder="Private keeper notes... (Markdown supported)"
                     autoFocus

@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "./MarkdownField";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
 import { doc, updateDoc, collection, getDocs, orderBy, query } from "firebase/firestore";
@@ -131,9 +132,9 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
         <div className="space-y-3">
           <div>
             <label className="block text-xs text-muted mb-1">Name</label>
-            <input
+            <MarkdownField
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(v) => setForm({ ...form, name: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
             />
           </div>
@@ -153,9 +154,9 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
             </div>
             <div>
               <label className="block text-xs text-muted mb-1">Played By</label>
-              <input
+              <MarkdownField
                 value={form.playedBy}
-                onChange={(e) => setForm({ ...form, playedBy: e.target.value })}
+                onChange={(v) => setForm({ ...form, playedBy: v })}
                 className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               />
             </div>
@@ -191,9 +192,9 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
 
           <div>
             <label className="block text-xs text-muted mb-1">Moves (comma-separated)</label>
-            <textarea
+            <MarkdownField multiline commaList
               value={form.moves}
-              onChange={(e) => setForm({ ...form, moves: e.target.value })}
+              onChange={(v) => setForm({ ...form, moves: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={2}
             />
@@ -201,9 +202,9 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
 
           <div>
             <label className="block text-xs text-muted mb-1">Gear (comma-separated)</label>
-            <textarea
+            <MarkdownField multiline commaList
               value={form.gear}
-              onChange={(e) => setForm({ ...form, gear: e.target.value })}
+              onChange={(v) => setForm({ ...form, gear: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={2}
             />
@@ -219,10 +220,10 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
 
           <div>
             <label htmlFor="hunter-edit-options" className="block text-xs text-muted mb-1">Other options (comma-separated)</label>
-            <textarea
+            <MarkdownField multiline commaList
               id="hunter-edit-options"
               value={form.options}
-              onChange={(e) => setForm({ ...form, options: e.target.value })}
+              onChange={(v) => setForm({ ...form, options: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={2}
               placeholder="Anything not covered above"
@@ -231,9 +232,9 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
 
           <div>
             <label className="block text-xs text-muted mb-1">Notes</label>
-            <textarea
+            <MarkdownField multiline
               value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              onChange={(v) => setForm({ ...form, notes: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={3}
             />

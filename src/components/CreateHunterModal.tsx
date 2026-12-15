@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownField } from "./MarkdownField";
 import { clampStat } from "@/lib/stats";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
@@ -129,10 +130,10 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
         <div className="space-y-3">
           <div>
             <label htmlFor="hunter-name" className="block text-xs text-muted mb-1">Name *</label>
-            <input
+            <MarkdownField
               id="hunter-name"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(v) => setForm({ ...form, name: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               placeholder="Hunter name"
               autoFocus
@@ -154,10 +155,10 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
             </div>
             <div>
               <label htmlFor="hunter-played-by" className="block text-xs text-muted mb-1">Played By *</label>
-              <input
+              <MarkdownField
                 id="hunter-played-by"
                 value={form.playedBy}
-                onChange={(e) => setForm({ ...form, playedBy: e.target.value })}
+                onChange={(v) => setForm({ ...form, playedBy: v })}
                 className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
                 placeholder="Player name"
               />
@@ -192,9 +193,9 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
 
           <div>
             <label className="block text-xs text-muted mb-1">Moves (comma-separated)</label>
-            <textarea
+            <MarkdownField multiline commaList
               value={form.moves}
-              onChange={(e) => setForm({ ...form, moves: e.target.value })}
+              onChange={(v) => setForm({ ...form, moves: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={2}
               placeholder="Move 1, Move 2"
@@ -203,9 +204,9 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
 
           <div>
             <label className="block text-xs text-muted mb-1">Gear (comma-separated)</label>
-            <textarea
+            <MarkdownField multiline commaList
               value={form.gear}
-              onChange={(e) => setForm({ ...form, gear: e.target.value })}
+              onChange={(v) => setForm({ ...form, gear: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={2}
               placeholder="Item 1, Item 2"
@@ -222,10 +223,10 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
 
           <div>
             <label htmlFor="hunter-options" className="block text-xs text-muted mb-1">Other options (comma-separated)</label>
-            <textarea
+            <MarkdownField multiline commaList
               id="hunter-options"
               value={form.options}
-              onChange={(e) => setForm({ ...form, options: e.target.value })}
+              onChange={(v) => setForm({ ...form, options: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={2}
               placeholder="Anything not covered above"
@@ -234,9 +235,9 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
 
           <div>
             <label className="block text-xs text-muted mb-1">Notes</label>
-            <textarea
+            <MarkdownField multiline
               value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              onChange={(v) => setForm({ ...form, notes: v })}
               className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
               rows={2}
             />
