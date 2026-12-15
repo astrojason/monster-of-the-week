@@ -16,7 +16,7 @@ import { filterHunters } from "@/lib/hunterSearch";
 import { Plus, Loader2, Search } from "lucide-react";
 
 export default function HomePage() {
-  const { role, status } = useAuth();
+  const { role, status, user } = useAuth();
   const [hunters, setHunters] = useState<Hunter[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -85,7 +85,7 @@ export default function HomePage() {
 
       <CurrentMystery />
 
-      {role === "keeper" && <RollFeed />}
+      {role === "keeper" ? <RollFeed /> : user?.email && <RollFeed mine={user.email.toLowerCase()} />}
 
       {loadError && (
         <ErrorToast error={loadError} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, getDocs, limit, onSnapshot, orderBy, query, writeBatch } from "firebase/firestore";
+import { collection, getDocs, limit, onSnapshot, orderBy, query, where, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { RollRecord } from "@/lib/types";
 import { STRIPE } from "@/lib/styles";
@@ -24,8 +24,8 @@ async function clearRolls() {
   showToast("Dice log cleared");
 }
 
-/** The Keeper's live view of the latest rolls. */
-export function RollFeed() {
+/** Live view of the latest rolls: everyone's for the Keeper, or just `mine`'s (an email) for a Player, read-only. */
+export function RollFeed({ mine }: { mine?: string } = {}) {
   const [rolls, setRolls] = useState<RollRecord[] | null>(null);
   const [error, setError] = useState("");
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -33,18 +33,27 @@ export function RollFeed() {
   useEffect(
     () =>
       onSnapshot(
-        query(collection(db, "rolls"), orderBy("rolledAt", "desc"), limit(20)),
-        (snap) => setRolls(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as RollRecord)),
+        // A player's query filters on their own email only (no composite index), so newest-first is done here.
+        mine
+          ? query(collection(db, "rolls"), where("rolledBy", "==", mine))
+          : query(collection(db, "rolls"), orderBy("rolledAt", "desc"), limit(20)),
+        (snap) =>
+          setRolls(
+            snap.docs
+              .map((d) => ({ ...d.data(), id: d.id }) as RollRecord)
+              .sort((a, b) => b.rolledAt - a.rolledAt)
+              .slice(0, 20)
+          ),
         (err) => setError(err.message)
       ),
-    []
+    [mine]
   );
 
   return (
-    <section aria-label="Recent rolls" className="bg-surface border border-border rounded-lg mb-6">
+    <section aria-label={mine ? "My recent rolls" : "Recent rolls"} className="bg-surface border border-border rounded-lg mb-6">
       <div className="flex items-center justify-between px-3 py-2 border-b border-border">
-        <h2 className="text-sm font-medium">Recent rolls</h2>
-        {!!rolls?.length && (
+        <h2 className="text-sm font-medium">{mine ? "My recent rolls" : "Recent rolls"}</h2>
+        {!mine && !!rolls?.length && (
           <button
             onClick={() => setConfirmingClear(true)}
             className="flex items-center gap-1 text-xs text-muted hover:text-danger transition-colors"
@@ -80,7 +89,7 @@ export function RollFeed() {
               <span className="flex-1">
                 {r.hunterName} rolled <span className="capitalize">{r.stat}</span>
                 <span className="text-xs text-muted ml-2">
-                  ({r.dice.join(" + ")} {r.modifier >= 0 ? "+" : "-"} {Math.abs(r.modifier)}) by {r.rolledBy}
+                  ({r.dice.join(" + ")} {r.modifier >= 0 ? "+" : "-"} {Math.abs(r.modifier)}){mine ? "" : ` by ${r.rolledBy}`}
                 </span>
               </span>
               <time className="text-xs text-muted">{new Date(r.rolledAt).toLocaleString()}</time>

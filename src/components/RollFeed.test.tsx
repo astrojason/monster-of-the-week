@@ -14,6 +14,7 @@ vi.mock("firebase/firestore", () => ({
   query: vi.fn(),
   orderBy: vi.fn(),
   limit: vi.fn(),
+  where: vi.fn(),
   onSnapshot: (_q: unknown, onNext: typeof next, onError: typeof fail) => {
     next = onNext;
     fail = onError;
@@ -76,5 +77,22 @@ describe("RollFeed clearing", () => {
     render(<RollFeed />);
     act(() => next({ docs: [] }));
     expect(screen.queryByRole("button", { name: "Clear log" })).toBeNull();
+  });
+});
+
+describe("RollFeed for a player", () => {
+  it("shows their own rolls newest first, with no clear button", () => {
+    render(<RollFeed mine="steve@example.com" />);
+    act(() =>
+      next({
+        docs: [
+          { id: "old", data: () => ({ ...roll, total: 7, rolledAt: 1 }) },
+          { id: "new", data: () => ({ ...roll, total: 12, rolledAt: 2 }) },
+        ],
+      })
+    );
+    expect(screen.getByRole("heading", { name: "My recent rolls" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((li) => li.querySelector("span")?.textContent)).toEqual(["12", "7"]);
+    expect(screen.queryByRole("button", { name: /clear log/i })).toBeNull();
   });
 });

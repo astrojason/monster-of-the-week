@@ -35,7 +35,8 @@ service cloud.firestore {
     }
 
     match /rolls/{rollId} {
-      allow read, delete: if isKeeper();
+      allow read: if isKeeper() || (isGranted() && resource.data.rolledBy == email());
+      allow delete: if isKeeper();
       allow create: if isGranted() && request.resource.data.rolledBy == email() &&
         request.resource.data.keys().hasOnly(
           ['hunterId', 'hunterName', 'stat', 'dice', 'modifier', 'total', 'outcome', 'rolledBy', 'rolledAt']) &&
