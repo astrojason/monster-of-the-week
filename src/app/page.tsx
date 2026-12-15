@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import type { Hunter } from "@/lib/types";
 import { loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "@/lib/playbookOptionsStore";
 import { LoginForm } from "@/components/LoginForm";
+import { CurrentMystery } from "@/components/CurrentMystery";
 import { RollFeed } from "@/components/RollFeed";
 import { HunterCard } from "@/components/HunterCard";
 import { CreateHunterModal } from "@/components/CreateHunterModal";
@@ -81,6 +82,8 @@ export default function HomePage() {
           </button>
         )}
       </div>
+
+      <CurrentMystery />
 
       {role === "keeper" && <RollFeed />}
 
