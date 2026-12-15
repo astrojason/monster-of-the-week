@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MAX_TRANSCRIPT_BYTES, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
+import { MAX_TRANSCRIPT_BYTES, adjacentSessions, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
 
 const at = (utc: string) => sundayOnOrBefore(new Date(utc));
 
@@ -39,5 +39,25 @@ describe("readTranscript", () => {
   it("rejects a file too large for one Firestore document, naming the limit", async () => {
     const big = new File([new Uint8Array(MAX_TRANSCRIPT_BYTES + 1)], "big.md");
     await expect(readTranscript(big)).rejects.toThrow(/big\.md.*too large/i);
+  });
+});
+
+describe("adjacentSessions", () => {
+  const list = [
+    { id: "c", sessionNumber: 3 },
+    { id: "a", sessionNumber: 1 },
+    { id: "b", sessionNumber: 2 },
+  ];
+  it("finds the sessions either side, whatever order they arrive in", () => {
+    const { previous, next } = adjacentSessions(list, "b");
+    expect(previous?.id).toBe("a");
+    expect(next?.id).toBe("c");
+  });
+  it("has no previous for the first or no next for the last", () => {
+    expect(adjacentSessions(list, "a").previous).toBeNull();
+    expect(adjacentSessions(list, "c").next).toBeNull();
+  });
+  it("has neither when the session isn't in the list", () => {
+    expect(adjacentSessions(list, "x")).toEqual({ previous: null, next: null });
   });
 });

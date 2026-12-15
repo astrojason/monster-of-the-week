@@ -6,8 +6,8 @@ import { ErrorToast } from "@/components/ErrorToast";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useEffect, useState, use } from "react";
-import { readTranscript } from "@/lib/sessions";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { adjacentSessions, readTranscript } from "@/lib/sessions";
+import { collection, doc, getDoc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
@@ -19,6 +19,8 @@ import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Calendar,
   FileText,
   Loader2,
@@ -40,6 +42,7 @@ export default function SessionDetailPage({
   const { role, status } = useAuth();
   const [mystery, setMystery] = useState<Mystery | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [siblings, setSiblings] = useState<{ id: string; sessionNumber: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>("recap");
   const [editingSession, setEditingSession] = useState(false);
@@ -52,10 +55,12 @@ export default function SessionDetailPage({
 
   const loadData = async () => {
     try {
-      const [mysteryDoc, sessionDoc] = await Promise.all([
+      const [mysteryDoc, sessionDoc, siblingsSnap] = await Promise.all([
         getDoc(doc(db, "mysteries", mysteryId)),
         getDoc(doc(db, "mysteries", mysteryId, "sessions", sessionId)),
+        getDocs(query(collection(db, "mysteries", mysteryId, "sessions"), orderBy("sessionNumber", "asc"))),
       ]);
+      setSiblings(siblingsSnap.docs.map((d) => ({ id: d.id, sessionNumber: d.data().sessionNumber as number })));
 
       if (mysteryDoc.exists()) {
         setMystery({ id: mysteryDoc.id, ...mysteryDoc.data() } as Mystery);
@@ -73,6 +78,7 @@ export default function SessionDetailPage({
     }
   };
 
+  const { previous, next } = adjacentSessions(siblings, sessionId);
   const sessionDocRef = doc(db, "mysteries", mysteryId, "sessions", sessionId);
 
   if (status !== "authorized") return <LoginForm />;
@@ -224,6 +230,31 @@ export default function SessionDetailPage({
           }}
         />
       </div>
+
+      {(previous || next) && (
+        <nav aria-label="Session navigation" className="flex items-center justify-between mt-8 text-sm">
+          {previous ? (
+            <Link
+              href={`/mysteries/${mysteryId}/sessions/${previous.id}`}
+              className="flex items-center gap-1 text-accent hover:text-accent-hover"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              Session {previous.sessionNumber}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <Link
+              href={`/mysteries/${mysteryId}/sessions/${next.id}`}
+              className="flex items-center gap-1 text-accent hover:text-accent-hover"
+            >
+              Session {next.sessionNumber}
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          )}
+        </nav>
+      )}
 
       {/* Edit Session Modal (Keeper only) */}
       {editingSession && (

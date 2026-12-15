@@ -48,3 +48,14 @@ export async function readTranscript(file: File): Promise<string> {
   }
   return file.text();
 }
+
+/** The sessions just before and after `id` in session-number order. */
+export function adjacentSessions<T extends { id: string; sessionNumber: number }>(
+  sessions: T[],
+  id: string
+): { previous: T | null; next: T | null } {
+  const sorted = [...sessions].sort((a, b) => a.sessionNumber - b.sessionNumber);
+  const i = sorted.findIndex((s) => s.id === id);
+  if (i < 0) return { previous: null, next: null };
+  return { previous: sorted[i - 1] ?? null, next: sorted[i + 1] ?? null };
+}
