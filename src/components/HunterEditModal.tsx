@@ -15,6 +15,7 @@ import { showToast } from "@/lib/toast";
 import { useDiscardGuard } from "./useDiscardGuard";
 import { LinksField } from "./LinksField";
 import { cleanLinks } from "@/lib/links";
+import { clampStat } from "@/lib/stats";
 import { PlayerEmailsField } from "./PlayerEmailsField";
 import { PlaybookOptionsFields } from "./PlaybookOptionsFields";
 import { X, Loader2, Save } from "lucide-react";
@@ -79,19 +80,23 @@ export function HunterEditModal({ hunter, onClose, onSave }: HunterEditModalProp
   );
 
   const handleSave = async () => {
-    setSaving(true);
     setSaveError("");
+    if (!form.name.trim()) {
+      setSaveError("Name is required.");
+      return;
+    }
+    setSaving(true);
     try {
       const updated: Partial<Hunter> = {
-        name: form.name,
+        name: form.name.trim(),
         playbook: form.playbook,
         playedBy: form.playedBy,
         stats: {
-          charm: Number(form.charm),
-          cool: Number(form.cool),
-          sharp: Number(form.sharp),
-          tough: Number(form.tough),
-          weird: Number(form.weird),
+          charm: clampStat(form.charm),
+          cool: clampStat(form.cool),
+          sharp: clampStat(form.sharp),
+          tough: clampStat(form.tough),
+          weird: clampStat(form.weird),
         },
         moves: splitCommaList(form.moves),
         gear: splitCommaList(form.gear),

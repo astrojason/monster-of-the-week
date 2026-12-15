@@ -234,3 +234,39 @@ describe("HunterEditModal account assignment", () => {
     expect(getDocsMock.mock.calls.some((call) => Array.isArray(call[0]))).toBe(false);
   });
 });
+
+describe("HunterEditModal validation", () => {
+  beforeEach(() => {
+    mockedUseAuth.mockReset();
+    updateDocMock.mockReset();
+    getDocsMock.mockReset();
+    updateDocMock.mockResolvedValue(undefined);
+    getDocsMock.mockResolvedValue(overridesSnap());
+    mockedUseAuth.mockReturnValue({
+      user: { email: "keeper@example.com" } as never,
+      role: "keeper",
+      status: "authorized",
+      error: "",
+      signIn: vi.fn(),
+      logout: vi.fn(),
+    });
+  });
+
+  it("won't save a hunter without a name", async () => {
+    render(<HunterEditModal hunter={makeHunter()} onClose={vi.fn()} onSave={vi.fn()} />);
+    await userEvent.clear(screen.getByDisplayValue("Alma"));
+    await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+    expect(await screen.findByText("Name is required.")).toBeInTheDocument();
+    expect(updateDocMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps stats within the game's -3 to +3 range", async () => {
+    render(<HunterEditModal hunter={makeHunter()} onClose={vi.fn()} onSave={vi.fn()} />);
+    const charm = screen.getAllByRole("spinbutton")[0];
+    await userEvent.clear(charm);
+    await userEvent.type(charm, "9");
+    await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+    await waitFor(() => expect(updateDocMock).toHaveBeenCalled());
+    expect(updateDocMock.mock.calls[0][1].stats.charm).toBe(3);
+  });
+});
