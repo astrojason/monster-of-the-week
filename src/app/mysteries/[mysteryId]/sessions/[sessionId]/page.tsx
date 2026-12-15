@@ -2,11 +2,12 @@
 
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
+import { STRIPE } from "@/lib/styles";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useEffect, useState, use } from "react";
-import { adjacentSessions, downloadText, readTranscript, sessionFilename, sessionMarkdown } from "@/lib/sessions";
+import { adjacentSessions, downloadText, searchTranscript, readTranscript, sessionFilename, sessionMarkdown } from "@/lib/sessions";
 import { collection, doc, getDoc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
@@ -21,6 +22,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   Download,
+  Search,
   ChevronRight,
   Calendar,
   FileText,
@@ -48,6 +50,7 @@ export default function SessionDetailPage({
   const [activeTab, setActiveTab] = useState<Tab>("recap");
   const [editingSession, setEditingSession] = useState(false);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     if (status !== "authorized") return;
@@ -80,6 +83,7 @@ export default function SessionDetailPage({
   };
 
   const { previous, next } = adjacentSessions(siblings, sessionId);
+  const matches = searchTranscript(session?.transcript ?? "", search);
   const sessionDocRef = doc(db, "mysteries", mysteryId, "sessions", sessionId);
 
   if (status !== "authorized") return <LoginForm />;
@@ -221,6 +225,34 @@ export default function SessionDetailPage({
                   {session.transcriptName}
                 </p>
               )}
+              <div className="mb-3">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search this transcript"
+                    aria-label="Search transcript"
+                    className="w-full bg-background border border-border rounded pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-accent"
+                  />
+                </div>
+                {search.trim() && (
+                  <div className="mt-2 border border-border rounded-lg overflow-hidden" aria-live="polite">
+                    <p className="text-xs text-muted px-3 py-1.5 border-b border-border">
+                      {matches.length} {matches.length === 1 ? "match" : "matches"}
+                    </p>
+                    <ul className="max-h-60 overflow-y-auto">
+                      {matches.map((m) => (
+                        <li key={m.line} className={`flex gap-3 px-3 py-1.5 text-sm ${STRIPE}`}>
+                          <span className="text-xs text-muted w-10 shrink-0 text-right">{m.line}</span>
+                          <span className="break-words">{m.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
               <div className="bg-surface border border-border rounded-lg p-6 prose-dark">
                 <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
                   {session.transcript}

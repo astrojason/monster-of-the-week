@@ -87,3 +87,18 @@ export function downloadText(filename: string, text: string): void {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+export interface TranscriptMatch {
+  line: number;
+  text: string;
+}
+
+/** Lines of a transcript containing `term` (ignoring case), with 1-based line numbers. */
+export function searchTranscript(transcript: string, term: string): TranscriptMatch[] {
+  const needle = term.trim().toLowerCase();
+  if (!needle) return [];
+  return transcript
+    .split("\n")
+    .map((text, i) => ({ line: i + 1, text: text.trim() }))
+    .filter((l) => l.text && l.text.toLowerCase().includes(needle));
+}

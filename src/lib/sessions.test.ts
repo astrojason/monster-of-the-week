@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MAX_TRANSCRIPT_BYTES, sessionFilename, sessionMarkdown, adjacentSessions, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
+import { MAX_TRANSCRIPT_BYTES, searchTranscript, sessionFilename, sessionMarkdown, adjacentSessions, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
 
 const at = (utc: string) => sundayOnOrBefore(new Date(utc));
 
@@ -76,5 +76,19 @@ describe("session export", () => {
   });
   it("builds a safe filename", () => {
     expect(sessionFilename("The Well / Part 1?", session)).toBe("the-well-part-1-session-2.md");
+  });
+});
+
+describe("searchTranscript", () => {
+  const text = "GM: The well is dry.\n\nAmy: I check the WELL.\nSteve: Nope.";
+  it("finds matching lines case-insensitively, with their line numbers", () => {
+    expect(searchTranscript(text, "well")).toEqual([
+      { line: 1, text: "GM: The well is dry." },
+      { line: 3, text: "Amy: I check the WELL." },
+    ]);
+  });
+  it("finds nothing for a blank or missing term", () => {
+    expect(searchTranscript(text, "  ")).toEqual([]);
+    expect(searchTranscript(text, "zombie")).toEqual([]);
   });
 });
