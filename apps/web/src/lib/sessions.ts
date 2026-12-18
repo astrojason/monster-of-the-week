@@ -48,6 +48,23 @@ export async function readTranscript(file: File): Promise<string> {
   return file.text();
 }
 
+/** The fields the edit dialog stores: the form, plus a replacement transcript when one was chosen. */
+export async function sessionUpdates(
+  form: Pick<Session, "sessionNumber" | "date" | "summary">,
+  transcriptFile: File | null
+): Promise<Record<string, unknown>> {
+  const updates: Record<string, unknown> = {
+    sessionNumber: Number(form.sessionNumber),
+    date: form.date,
+    summary: form.summary,
+  };
+  if (transcriptFile) {
+    updates.transcript = await readTranscript(transcriptFile);
+    updates.transcriptName = transcriptFile.name;
+  }
+  return updates;
+}
+
 /** The sessions just before and after `id` in session-number order. */
 export function adjacentSessions<T extends { id: string; sessionNumber: number }>(
   sessions: T[],

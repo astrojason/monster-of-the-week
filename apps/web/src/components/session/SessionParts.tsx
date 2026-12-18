@@ -10,6 +10,10 @@ import { searchTranscript } from "@/lib/sessions";
 import type { Mystery, Session } from "@/lib/types";
 import { Markdown } from "@/components/Markdown";
 import { SearchInput } from "@/components/SearchInput";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ErrorToast } from "@/components/ErrorToast";
+import { deleteSession } from "@/lib/campaign";
+import { showToast } from "@/lib/toast";
 
 export type Tab = "recap" | "transcript";
 
@@ -210,5 +214,47 @@ export function SessionNav({ mysteryId, previous, next }: { mysteryId: string; p
         </Link>
       )}
     </nav>
+  );
+}
+
+/** What the page says when the session can't be shown: it failed to load, or it isn't there. */
+export function SessionUnavailable({ error }: { error: string }) {
+  return (
+    <div className="text-center py-20 text-muted">
+      <ErrorToast error={error} />
+      <p>{error ? "Could not load this session." : "Session not found."}</p>
+      <Link href="/mysteries" className="text-accent text-sm mt-2 inline-block">
+        Back to Mysteries
+      </Link>
+    </div>
+  );
+}
+
+/** Asks before permanently deleting a session, then returns to its mystery. */
+export function DeleteSessionDialog({
+  mystery,
+  session,
+  onClose,
+  onDeleted,
+}: {
+  mystery: Mystery;
+  session: Session;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  return (
+    <ConfirmDialog
+      title={`Delete session ${session.sessionNumber}`}
+      message={`Session ${session.sessionNumber} of ${mystery.title} (${session.date}) will be permanently deleted${
+        session.transcript ? ", including its transcript" : ""
+      }, along with its recap and notes. This can't be undone.`}
+      confirmLabel="Delete session"
+      onClose={onClose}
+      onConfirm={async () => {
+        await deleteSession(mystery.id, session.id);
+        showToast("Session deleted");
+        onDeleted();
+      }}
+    />
   );
 }

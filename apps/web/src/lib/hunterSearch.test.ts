@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterHunters } from "./hunterSearch";
+import { filterHunters, visibleHunters } from "./hunterSearch";
 
 const hunters = [
   { name: "Alma", playbook: "Spooky", playedBy: "Steve" },
@@ -16,5 +16,22 @@ describe("filterHunters", () => {
   it("needs every word to match", () => {
     expect(filterHunters(hunters, "alma steve")).toEqual([hunters[0]]);
     expect(filterHunters(hunters, "alma amy")).toEqual([]);
+  });
+});
+
+describe("visibleHunters", () => {
+  const hs = [
+    { name: "Bea", playbook: "Chosen", playedBy: "Sam" },
+    { name: "Cal", playbook: "Monstrous", playedBy: "Al", archived: true },
+  ];
+
+  it("lists the active hunters, or the archived ones", () => {
+    expect(visibleHunters(hs, false, "").map((h) => h.name)).toEqual(["Bea"]);
+    expect(visibleHunters(hs, true, "").map((h) => h.name)).toEqual(["Cal"]);
+  });
+
+  it("narrows by the search text within that group", () => {
+    expect(visibleHunters(hs, false, "cal")).toEqual([]);
+    expect(visibleHunters(hs, true, "mons").map((h) => h.name)).toEqual(["Cal"]);
   });
 });
