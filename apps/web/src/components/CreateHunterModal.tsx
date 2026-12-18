@@ -1,6 +1,7 @@
 "use client";
 
 import { MarkdownField } from "./MarkdownField";
+import { HunterOptionsNotes, HunterStatsMovesGear } from "./HunterFormFields";
 import { clampStat } from "@/lib/stats";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useEffect, useMemo, useState } from "react";
@@ -172,46 +173,7 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
             grantsError={grantsError}
           />
 
-          <div>
-            <label className="block text-xs text-muted mb-1">Stats</label>
-            <div className="grid grid-cols-5 gap-2">
-              {(["charm", "cool", "sharp", "tough", "weird"] as const).map((stat) => (
-                <div key={stat}>
-                  <label className="block text-xs text-center text-muted capitalize">{stat}</label>
-                  <input
-                    type="number"
-                    value={form[stat]}
-                    onChange={(e) => setForm({ ...form, [stat]: parseInt(e.target.value) || 0 })}
-                    className="w-full bg-background border border-border rounded px-2 py-1 text-sm text-center focus:outline-none focus:border-accent"
-                    min={-3}
-                    max={3}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs text-muted mb-1">Moves (comma-separated)</label>
-            <MarkdownField multiline commaList
-              value={form.moves}
-              onChange={(v) => setForm({ ...form, moves: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              rows={2}
-              placeholder="Move 1, Move 2"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs text-muted mb-1">Gear (comma-separated)</label>
-            <MarkdownField multiline commaList
-              value={form.gear}
-              onChange={(v) => setForm({ ...form, gear: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              rows={2}
-              placeholder="Item 1, Item 2"
-            />
-          </div>
+          <HunterStatsMovesGear form={form} setForm={setForm} hints />
 
           {optionOverridesError && (
             <ErrorToast error={optionOverridesError} />
@@ -221,27 +183,7 @@ export function CreateHunterModal({ onClose, onCreate }: CreateHunterModalProps)
 
           <PlaybookOptionsFields sections={playbookSections} values={playbookOptions} onChange={setPlaybookOptions} />
 
-          <div>
-            <label htmlFor="hunter-options" className="block text-xs text-muted mb-1">Other options (comma-separated)</label>
-            <MarkdownField multiline commaList
-              id="hunter-options"
-              value={form.options}
-              onChange={(v) => setForm({ ...form, options: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              rows={2}
-              placeholder="Anything not covered above"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs text-muted mb-1">Notes</label>
-            <MarkdownField multiline
-              value={form.notes}
-              onChange={(v) => setForm({ ...form, notes: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              rows={2}
-            />
-          </div>
+          <HunterOptionsNotes form={form} setForm={setForm} optionsId="hunter-options" notesRows={2} />
         </div>
 
         <ErrorToast error={saveError} />
