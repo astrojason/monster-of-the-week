@@ -5,6 +5,9 @@
 #   scripts/release-motw-rag.sh server     only the server
 #   scripts/release-motw-rag.sh desktop    only the desktop app
 #
+# After building, the desktop step offers to install Keeper's Files.app into /Applications. It asks
+# before replacing an existing copy, and skips the question with a message when not run in a terminal.
+#
 # It checks everything both steps need first, so it stops before deploying if the desktop build
 # could not follow.
 set -euo pipefail
@@ -48,7 +51,30 @@ fi
 if [ "$step" != server ]; then
   echo "==> Building the desktop app"
   "$APP/scripts/build_desktop.sh"
-  echo "==> Built: $APP/tauri-app/src-tauri/target/release/bundle/"
+  BUNDLE="$APP/tauri-app/src-tauri/target/release/bundle/macos/Keeper's Files.app"
+  echo "==> Built: $BUNDLE"
+  [ -d "$BUNDLE" ] || { echo "The build finished but $BUNDLE does not exist" >&2; exit 1; }
+  DEST="/Applications/Keeper's Files.app"
+  if [ ! -t 0 ]; then
+    echo "==> Not installed: no terminal to ask in. Copy it yourself: cp -R \"$BUNDLE\" /Applications/"
+  else
+    if [ -d "$DEST" ]; then
+      read -r -p "Replace the installed $DEST (version $(defaults read "$DEST/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo unknown))? [y/N] " answer
+    else
+      read -r -p "Install $DEST? [y/N] " answer
+    fi
+    case "$answer" in
+      [yY]*)
+        if pgrep -f "$DEST/Contents/MacOS" >/dev/null 2>&1; then
+          echo "Keeper's Files is running: quit it, then run this again." >&2
+          exit 1
+        fi
+        rm -rf "$DEST"
+        cp -R "$BUNDLE" "$DEST"
+        echo "==> Installed $DEST" ;;
+      *) echo "==> Not installed" ;;
+    esac
+  fi
 fi
 
 echo "==> Done"
