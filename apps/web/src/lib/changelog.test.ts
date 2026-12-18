@@ -10,3 +10,15 @@ describe("readGitLog", () => {
     expect(first.message).not.toBe("");
   });
 });
+
+describe("readGitLog in the monorepo", () => {
+  it("leaves out commits that only touch the other app", () => {
+    const messages = readGitLog().map((e) => e.message);
+    expect(messages).not.toContain("Keeper's Files 1.0.0: Monster of the Week campaign RAG");
+  });
+
+  it("keeps this app's history from before it moved to apps/web", () => {
+    const messages = readGitLog().map((e) => e.message);
+    expect(messages.some((m) => m.includes("MarkdownField"))).toBe(true);
+  });
+});
