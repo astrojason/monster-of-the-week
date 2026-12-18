@@ -1,16 +1,17 @@
 "use client";
 
+import { PageSpinner } from "@/components/PageSpinner";
+import { RecapPanel, SessionHeader, SessionNav, SessionTabs, TranscriptPanel, type Tab } from "@/components/session/SessionParts";
 import { SessionNumberDate } from "@/components/SessionNumberDate";
 import { ModalShell } from "@/components/ModalShell";
 import { MarkdownField } from "@/components/MarkdownField";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import { STRIPE } from "@/lib/styles";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useEffect, useState, use } from "react";
-import { adjacentSessions, downloadText, searchTranscript, readTranscript, sessionFilename, sessionMarkdown } from "@/lib/sessions";
+import { adjacentSessions, downloadText, readTranscript, sessionFilename, sessionMarkdown } from "@/lib/sessions";
 import { collection, doc, getDoc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
@@ -23,26 +24,12 @@ import { useRouter } from "next/navigation";
 import { deleteSession } from "@/lib/campaign";
 import { saveKeeperNotes } from "@/lib/keeperNotes";
 import { useKeeperNotes } from "@/lib/useKeeperNotes";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import remarkBreaks from "remark-breaks";
 import {
   ArrowLeft,
-  ChevronLeft,
-  Download,
-  Search,
-  Trash2,
-  ChevronRight,
-  Calendar,
-  FileText,
   Loader2,
-  ScrollText,
-  Edit,
   Save,
   Upload,
 } from "lucide-react";
-
-type Tab = "recap" | "transcript";
 
 export default function SessionDetailPage({
   params,
@@ -94,18 +81,21 @@ export default function SessionDetailPage({
   };
 
   const { previous, next } = adjacentSessions(siblings, sessionId);
-  const matches = searchTranscript(session?.transcript ?? "", search);
   const sessionDocRef = doc(db, "mysteries", mysteryId, "sessions", sessionId);
+
+  const downloadSession = () => {
+    if (!session || !mystery) return;
+    try {
+      downloadText(sessionFilename(mystery.title, session), sessionMarkdown(mystery.title, session));
+      showToast("Session downloaded");
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
 
   if (status !== "authorized") return <LoginForm />;
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-6 h-6 animate-spin text-accent" />
-      </div>
-    );
-  }
+  if (loading) return <PageSpinner />;
 
   if (!session || !mystery) {
     return (
@@ -132,158 +122,23 @@ export default function SessionDetailPage({
         Back to <Markdown inline links={false} text={mystery.title} />
       </Link>
 
-      <div className="mb-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-muted mb-1">
-              <span><Markdown inline links={false} text={mystery.title} /></span>
-              <span>&middot;</span>
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3 h-3" />
-                {session.date}
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold">
-              Session {session.sessionNumber}
-            </h1>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => {
-                try {
-                  downloadText(sessionFilename(mystery.title, session), sessionMarkdown(mystery.title, session));
-                  showToast("Session downloaded");
-                } catch (err) {
-                  setError(errorMessage(err));
-                }
-              }}
-              disabled={!session.summary && !session.transcript}
-              title="Download recap and transcript as Markdown"
-              className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors disabled:opacity-40"
-            >
-              <Download className="w-4 h-4" />
-              Download
-            </button>
-            {role === "keeper" && (
-              <button
-                onClick={() => setConfirmingDelete(true)}
-                className="flex items-center gap-1.5 text-sm text-muted hover:text-danger transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-                Delete
-              </button>
-            )}
-            {role === "keeper" && (
-              <button
-                onClick={() => setEditingSession(true)}
-                className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
-              >
-                <Edit className="w-4 h-4" />
-                Edit
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <SessionHeader
+        mystery={mystery}
+        session={session}
+        isKeeper={role === "keeper"}
+        onDownload={downloadSession}
+        onDelete={() => setConfirmingDelete(true)}
+        onEdit={() => setEditingSession(true)}
+      />
 
       <ErrorToast error={error || keeperNotes.error} />
 
-      {/* Tabs */}
-      <div className="flex border-b border-border mb-6">
-        <button
-          onClick={() => setActiveTab("recap")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px ${
-            activeTab === "recap"
-              ? "border-accent text-accent"
-              : "border-transparent text-muted hover:text-foreground"
-          }`}
-        >
-          <ScrollText className="w-4 h-4" />
-          Recap
-        </button>
-        <button
-          onClick={() => setActiveTab("transcript")}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px ${
-            activeTab === "transcript"
-              ? "border-accent text-accent"
-              : "border-transparent text-muted hover:text-foreground"
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          Transcript
-          {!session.transcript && (
-            <span className="text-xs text-muted">(none)</span>
-          )}
-        </button>
-      </div>
+      <SessionTabs active={activeTab} hasTranscript={!!session.transcript} onChange={setActiveTab} />
 
-      {/* Recap Tab */}
-      {activeTab === "recap" && (
-        <div>
-          {session.summary ? (
-            <div className="bg-surface border border-border rounded-lg p-6">
-              <Markdown text={session.summary} />
-            </div>
-          ) : (
-            <div className="text-center py-12 text-muted bg-surface border border-border rounded-lg">
-              <ScrollText className="w-10 h-10 mx-auto mb-2 text-border" />
-              <p className="text-sm">No recap for this session yet.</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Transcript Tab */}
-      {activeTab === "transcript" && (
-        <div>
-          {session.transcript ? (
-            <div>
-              {session.transcriptName && (
-                <p className="text-xs text-muted mb-3">
-                  {session.transcriptName}
-                </p>
-              )}
-              <div className="mb-3">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search this transcript"
-                    aria-label="Search transcript"
-                    className="w-full bg-background border border-border rounded pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-accent"
-                  />
-                </div>
-                {search.trim() && (
-                  <div className="mt-2 border border-border rounded-lg overflow-hidden" aria-live="polite">
-                    <p className="text-xs text-muted px-3 py-1.5 border-b border-border">
-                      {matches.length} {matches.length === 1 ? "match" : "matches"}
-                    </p>
-                    <ul className="max-h-60 overflow-y-auto">
-                      {matches.map((m) => (
-                        <li key={m.line} className={`flex gap-3 px-3 py-1.5 text-sm ${STRIPE}`}>
-                          <span className="text-xs text-muted w-10 shrink-0 text-right">{m.line}</span>
-                          <span className="break-words"><Markdown inline links={false} text={m.text} /></span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-              <div className="bg-surface border border-border rounded-lg p-6 prose-dark">
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
-                  {session.transcript}
-                </ReactMarkdown>
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-12 text-muted bg-surface border border-border rounded-lg">
-              <FileText className="w-10 h-10 mx-auto mb-2 text-border" />
-              <p className="text-sm">No transcript uploaded for this session.</p>
-            </div>
-          )}
-        </div>
+      {activeTab === "recap" ? (
+        <RecapPanel summary={session.summary} />
+      ) : (
+        <TranscriptPanel session={session} search={search} onSearch={setSearch} />
       )}
 
       {/* Notes */}
@@ -304,30 +159,7 @@ export default function SessionDetailPage({
         />
       </div>
 
-      {(previous || next) && (
-        <nav aria-label="Session navigation" className="flex items-center justify-between mt-8 text-sm">
-          {previous ? (
-            <Link
-              href={`/mysteries/${mysteryId}/sessions/${previous.id}`}
-              className="flex items-center gap-1 text-accent hover:text-accent-hover"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Session {previous.sessionNumber}
-            </Link>
-          ) : (
-            <span />
-          )}
-          {next && (
-            <Link
-              href={`/mysteries/${mysteryId}/sessions/${next.id}`}
-              className="flex items-center gap-1 text-accent hover:text-accent-hover"
-            >
-              Session {next.sessionNumber}
-              <ChevronRight className="w-4 h-4" />
-            </Link>
-          )}
-        </nav>
-      )}
+      <SessionNav mysteryId={mysteryId} previous={previous} next={next} />
 
       {confirmingDelete && (
         <ConfirmDialog
