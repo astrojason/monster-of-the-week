@@ -54,8 +54,9 @@ const sourcesHtml = sources => `
         <span class="excerpt">${esc(s.text.replaceAll('**', ''))}</span></button></li>`).join('')}
     </ol></details>`;
 
-async function ask(question) {
-  if (asking || !ready || !question.trim()) return;
+async function ask(typed) {
+  const question = typed.trim();
+  if (asking || !ready || !question) return;
   asking = true;
   const button = $('ask-btn');
   button.disabled = true;
@@ -68,7 +69,7 @@ async function ask(question) {
 
   const entry = document.createElement('article');
   entry.className = 'entry';
-  entry.innerHTML = `<h2 class="question">${esc(question.trim())}</h2>
+  entry.innerHTML = `<h2 class="question">${esc(question)}</h2>
     <div class="answer"><p class="muted"><span class="spinner"></span>Searching the case files…</p></div>`;
   $('messages').append(entry);
   entry.scrollIntoView({ block: 'start' });
