@@ -23,21 +23,22 @@ export async function openNote(path) {
   }
 }
 
-/** Writes new notes, asking first if any would replace one that exists. False if cancelled. */
-export async function saveNotes(files) {
+async function existingPaths(files) {
   const existing = [];
   for (const f of files) {
     if ((await invoke('read_note', { path: f.path })) !== null) existing.push(f.path);
   }
-  if (existing.length) {
-    const replace = await confirmDialog({
-      title: 'Replace these notes?',
-      body: 'They are already in your vault. Saving replaces everything in them, and this cannot be undone here.',
-      items: existing,
-      confirm: existing.length === 1 ? 'Replace note' : `Replace ${existing.length} notes`,
-    });
-    if (!replace) return false;
-  }
+  return existing;
+}
+
+const confirmReplace = existing => confirmDialog({
+  title: 'Replace these notes?',
+  body: 'They are already in your vault. Saving replaces everything in them, and this cannot be undone here.',
+  items: existing,
+  confirm: existing.length === 1 ? 'Replace note' : `Replace ${existing.length} notes`,
+});
+
+async function writeAll(files, existing) {
   const saved = [];
   for (const f of files) {
     try {
@@ -48,5 +49,12 @@ export async function saveNotes(files) {
       throw new Error(`${err}.${done}`);
     }
   }
+}
+
+/** Writes new notes, asking first if any would replace one that exists. False if cancelled. */
+export async function saveNotes(files) {
+  const existing = await existingPaths(files);
+  if (existing.length && !(await confirmReplace(existing))) return false;
+  await writeAll(files, existing);
   return true;
 }
