@@ -1,6 +1,6 @@
 /** Monster of the Week ratings run from -3 to +3. */
-export const MIN_STAT = -3;
-export const MAX_STAT = 3;
+const MIN_STAT = -3;
+const MAX_STAT = 3;
 
 export function clampStat(value: number): number {
   const n = Math.trunc(Number(value));

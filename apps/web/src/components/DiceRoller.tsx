@@ -28,15 +28,8 @@ interface DiceRollerProps {
   onClose: () => void;
 }
 
-export function DiceRoller({ hunterName, stat, modifier, onRoll, onClose }: DiceRollerProps) {
-  const [roll, setRoll] = useState<Roll>(() => rollMove(modifier));
-  const [rolling, setRolling] = useState(true);
-  const [sent, setSent] = useState<Roll | null>(null);
-  const [error, setError] = useState("");
-  const [sceneError, setSceneError] = useState("");
-  const recorded = useRef<Roll | null>(null);
-  const [fadedRoll, setFadedRoll] = useState<Roll | null>(null);
-
+/** Closes any roll already on the page when this one opens, and gives up the slot when it closes. */
+function useSingleOpenRoll(onClose: () => void) {
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -49,14 +42,13 @@ export function DiceRoller({ hunterName, stat, modifier, onRoll, onClose }: Dice
       if (closeOpenRoll === mine) closeOpenRoll = null;
     };
   }, []);
+}
 
-  useEffect(() => {
-    if (rolling) return;
-    const timer = setTimeout(() => setFadedRoll(roll), LINGER_MS);
-    return () => clearTimeout(timer);
-  }, [rolling, roll]);
-
-  // Recorded as soon as it is rolled, so closing early can't hide a result.
+/** Hands each roll to `onRoll` as soon as it is made, so closing early can't hide a result. */
+function useRollRecorder(roll: Roll, onRoll: ((roll: Roll) => Promise<void>) | undefined) {
+  const [sent, setSent] = useState<Roll | null>(null);
+  const [error, setError] = useState("");
+  const recorded = useRef<Roll | null>(null);
   useEffect(() => {
     if (!onRoll || recorded.current === roll) return;
     recorded.current = roll;
@@ -64,6 +56,36 @@ export function DiceRoller({ hunterName, stat, modifier, onRoll, onClose }: Dice
       .catch((err) => setError(errorMessage(err)))
       .finally(() => setSent(roll));
   }, [roll, onRoll]);
+  return { error, clearError: () => setError(""), sending: !!onRoll && sent !== roll };
+}
+
+function RollResult({ roll, modifier, rolling }: { roll: Roll; modifier: number; rolling: boolean }) {
+  if (rolling) return <p className="text-muted">Rolling…</p>;
+  const { label, className } = OUTCOMES[roll.outcome];
+  return (
+    <>
+      <p data-testid="roll-total" className="text-4xl font-bold">{roll.total}</p>
+      <p className="text-xs text-muted">
+        {`${roll.dice[0]} + ${roll.dice[1]} ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)}`}
+      </p>
+      <p className={`text-sm font-medium mt-1 ${className}`}>{label}</p>
+    </>
+  );
+}
+
+export function DiceRoller({ hunterName, stat, modifier, onRoll, onClose }: DiceRollerProps) {
+  const [roll, setRoll] = useState<Roll>(() => rollMove(modifier));
+  const [rolling, setRolling] = useState(true);
+  const [sceneError, setSceneError] = useState("");
+  const [fadedRoll, setFadedRoll] = useState<Roll | null>(null);
+  const { error, clearError, sending } = useRollRecorder(roll, onRoll);
+  useSingleOpenRoll(onClose);
+
+  useEffect(() => {
+    if (rolling) return;
+    const timer = setTimeout(() => setFadedRoll(roll), LINGER_MS);
+    return () => clearTimeout(timer);
+  }, [rolling, roll]);
 
   const settled = useCallback(() => setRolling(false), []);
   // The result is already rolled, so show it even without the dice.
@@ -72,14 +94,12 @@ export function DiceRoller({ hunterName, stat, modifier, onRoll, onClose }: Dice
     setRolling(false);
   }, []);
 
-  const sending = !!onRoll && sent !== roll;
-
   const rollAgain = useCallback(() => {
-    setError("");
+    clearError();
     setRoll(rollMove(modifier));
     setSceneError("");
     setRolling(true);
-  }, [modifier]);
+  }, [modifier, clearError]);
 
   const sign = modifier >= 0 ? `+${modifier}` : `${modifier}`;
 
@@ -110,19 +130,7 @@ export function DiceRoller({ hunterName, stat, modifier, onRoll, onClose }: Dice
         </div>
 
         <div aria-live="polite" className="h-24 flex flex-col items-center justify-center">
-          {rolling ? (
-            <p className="text-muted">Rolling…</p>
-          ) : (
-            <>
-              <p data-testid="roll-total" className="text-4xl font-bold">{roll.total}</p>
-              <p className="text-xs text-muted">
-                {`${roll.dice[0]} + ${roll.dice[1]} ${modifier >= 0 ? "+" : "-"} ${Math.abs(modifier)}`}
-              </p>
-              <p className={`text-sm font-medium mt-1 ${OUTCOMES[roll.outcome].className}`}>
-                {OUTCOMES[roll.outcome].label}
-              </p>
-            </>
-          )}
+          <RollResult roll={roll} modifier={modifier} rolling={rolling} />
         </div>
 
         <button

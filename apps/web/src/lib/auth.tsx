@@ -11,7 +11,7 @@ import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { auth, googleProvider, db } from "./firebase";
 import type { Role } from "./types";
 
-export type AuthStatus = "loading" | "signed-out" | "unauthorized" | "authorized";
+type AuthStatus = "loading" | "signed-out" | "unauthorized" | "authorized";
 
 interface AuthContextType {
   user: User | null;

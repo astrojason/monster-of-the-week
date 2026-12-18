@@ -1,10 +1,8 @@
 import { API, get, post } from './api.js';
+import { refreshTokens, BOXES } from './tokens.js';
 import { $, busy, esc, messageOf, toast } from './ui.js';
-import { offlineHelp } from './pure.js';
+import { indexState, offlineHelp } from './pure.js';
 import { loadSuggestions, setReady } from './ask.js';
-
-const LIMIT = 250_000;
-const BOXES = 10;
 
 export const sidebar = `
   <aside class="sidebar">
@@ -26,23 +24,6 @@ export const sidebar = `
     </section>
   </aside>`;
 
-/** The day's budget as a harm track: one box per 25,000 tokens. */
-export function showTokens(used) {
-  const filled = Math.min(BOXES, Math.ceil((used / LIMIT) * BOXES));
-  [...$('harm').children].forEach((box, i) => box.classList.toggle('marked', i < filled));
-  const label = `${used.toLocaleString()} of ${LIMIT.toLocaleString()}`;
-  $('harm').setAttribute('aria-label', `${label} tokens used today`);
-  $('token-label').textContent = used >= LIMIT ? `${label}. Limit reached.` : label;
-}
-
-export async function refreshTokens() {
-  try {
-    showTokens((await get('/tokens')).used);
-  } catch (err) {
-    $('token-label').textContent = messageOf(err);
-  }
-}
-
 let wasLoaded = false;
 let wasReachable = false;
 
@@ -53,20 +34,10 @@ function render(s) {
   setReady(s.loaded);
   $('reload-btn').disabled = s.loading || s.offline;
 
-  if (s.offline) {
-    state.textContent = 'Server offline';
-    detail.textContent = `No answer from ${API}`;
-  } else if (s.loading) {
-    state.innerHTML = '<span class="spinner"></span>Loading…';
-    detail.textContent = `${s.loading_elapsed}s`;
-  } else if (s.error) {
-    state.textContent = 'Index error';
-    detail.textContent = s.error.message;
-  } else {
-    state.textContent = 'Open';
-    const when = s.last_ingest && new Date(s.last_ingest).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-    detail.textContent = `${s.chunks.toLocaleString()} excerpts${when ? `, indexed ${when}` : ''}`;
-  }
+  const index = indexState(s, API);
+  if (index.spinner) state.innerHTML = `<span class="spinner"></span>${index.text}`;
+  else state.textContent = index.text;
+  detail.textContent = index.detail;
 
   // Only asking needs the index, so only that page is blocked.
   blocker.hidden = s.loaded;

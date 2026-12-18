@@ -1,9 +1,9 @@
 import { confirmDialog, toast } from './ui.js';
 import { sseParser } from './pure.js';
 
-export const API = import.meta.env.VITE_API_URL || 'http://localhost:8766';
+export const API = import.meta.env?.VITE_API_URL || 'http://localhost:8766';
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor({ code = 'error', message, ...details }) {
     super(message);
     this.code = code;
@@ -43,6 +43,15 @@ export async function post(path, body = {}) {
   return data;
 }
 
+/** Acts on one stream event: throws for an error, shows a warning, and says whether the stream is complete. */
+function handleStreamEvent(event, onEvent) {
+  if (event.error) throw new ApiError(event.error);
+  if (event.warning) toast(event.warning, 'error');
+  if (event.done) return true;
+  onEvent(event);
+  return false;
+}
+
 /** Posts and calls onEvent for each event. Throws if the stream reports an error or is cut off. */
 export async function postStream(path, body, onEvent) {
   const reader = (await send(path, body)).body.getReader();
@@ -52,10 +61,7 @@ export async function postStream(path, body, onEvent) {
     const { done, value } = await reader.read();
     if (done) throw new ApiError({ message: 'The server closed the connection before finishing.' });
     for (const event of feed(decoder.decode(value, { stream: true }))) {
-      if (event.error) throw new ApiError(event.error);
-      if (event.warning) toast(event.warning, 'error');
-      if (event.done) return;
-      onEvent(event);
+      if (handleStreamEvent(event, onEvent)) return;
     }
   }
 }

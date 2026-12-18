@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MAX_TRANSCRIPT_BYTES, searchTranscript, sessionFilename, sessionMarkdown, adjacentSessions, nextSessionNumber, readTranscript, sundayOnOrBefore } from "./sessions";
+import { MAX_TRANSCRIPT_BYTES, searchTranscript, sessionFilename, sessionMarkdown, adjacentSessions, nextSessionNumber, readTranscript, sessionUpdates, sundayOnOrBefore } from "./sessions";
 
 const at = (utc: string) => sundayOnOrBefore(new Date(utc));
 
@@ -90,5 +90,28 @@ describe("searchTranscript", () => {
   it("finds nothing for a blank or missing term", () => {
     expect(searchTranscript(text, "  ")).toEqual([]);
     expect(searchTranscript(text, "zombie")).toEqual([]);
+  });
+});
+
+describe("sessionUpdates", () => {
+  const form = { sessionNumber: "3" as unknown as number, date: "2026-12-13", summary: "Recap" };
+
+  it("turns the form into the fields to store, with the number as a number", async () => {
+    expect(await sessionUpdates(form, null)).toEqual({ sessionNumber: 3, date: "2026-12-13", summary: "Recap" });
+  });
+
+  it("adds the transcript and its file name when one was chosen", async () => {
+    expect(await sessionUpdates(form, new File(["# hi"], "a.md"))).toEqual({
+      sessionNumber: 3,
+      date: "2026-12-13",
+      summary: "Recap",
+      transcript: "# hi",
+      transcriptName: "a.md",
+    });
+  });
+
+  it("refuses a transcript that is too large", async () => {
+    const big = new File([new Uint8Array(MAX_TRANSCRIPT_BYTES + 1)], "big.md");
+    await expect(sessionUpdates(form, big)).rejects.toThrow(/big\.md.*too large/i);
   });
 });

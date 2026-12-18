@@ -1,6 +1,6 @@
 import { post, withinBudget } from './api.js';
 import { activeHunters, huntersBrief, settings } from './pure.js';
-import { refreshTokens } from './status.js';
+import { refreshTokens } from './tokens.js';
 import { $, busy, esc, openDialog, toast, toastError } from './ui.js';
 import { saveNotes, scanVault } from './vault.js';
 

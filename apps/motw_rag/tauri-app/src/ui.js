@@ -47,7 +47,7 @@ export function toast(message, kind = 'success') {
   if (kind !== 'error') setTimeout(() => el.remove(), 3000);
 }
 
-export async function copyText(text, button) {
+async function copyText(text, button) {
   try {
     await navigator.clipboard.writeText(text);
     button.textContent = 'Copied';

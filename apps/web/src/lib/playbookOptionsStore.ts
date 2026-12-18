@@ -4,7 +4,7 @@ import { playbookSlug } from "./playbooks";
 import { PLAYBOOK_OPTION_DEFAULTS } from "./playbookOptionsData";
 import type { PlaybookOptionSection } from "./playbookOptions";
 
-export const PLAYBOOK_OPTION_OVERRIDES_COLLECTION = "playbookOptionOverrides";
+const PLAYBOOK_OPTION_OVERRIDES_COLLECTION = "playbookOptionOverrides";
 
 export type PlaybookOptionOverrides = Record<string, PlaybookOptionSection[]>;
 

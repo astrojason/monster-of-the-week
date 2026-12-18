@@ -9,3 +9,12 @@ export function filterHunters<T extends Pick<Hunter, "name" | "playbook" | "play
     return words.every((w) => haystack.includes(w));
   });
 }
+
+/** The hunters to list: the active or the archived ones, narrowed by the search text. */
+export function visibleHunters<T extends Pick<Hunter, "name" | "playbook" | "playedBy" | "archived">>(
+  hunters: T[],
+  showArchived: boolean,
+  search: string
+): T[] {
+  return filterHunters(hunters.filter((h) => !!h.archived === showArchived), search);
+}

@@ -1,6 +1,6 @@
 import { post, withinBudget } from './api.js';
 import { activeHunters, baseName, latestSession, threadHunters } from './pure.js';
-import { refreshTokens } from './status.js';
+import { refreshTokens } from './tokens.js';
 import { $, busy, cover, errorBlock, esc, openDialog, toast, toastError } from './ui.js';
 import { readThreadsFile, scanVault, writeThreadsFile } from './vault.js';
 
@@ -89,7 +89,7 @@ async function changeStatus(select) {
 }
 
 /** Shared by the Threads and Session pages. */
-export const scanThreads = button => busy(button, 'Reading the vault…', 'Could not find threads', async step => {
+const scanThreads = button => busy(button, 'Reading the vault…', 'Could not find threads', async step => {
   const session = latestSession(await scanVault());
   if (!session) throw new Error('No player recap or transcript found in 03 Story/Sessions.');
   step('Finding threads…');

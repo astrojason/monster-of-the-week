@@ -1,6 +1,6 @@
 // Logic with no DOM, network or Tauri, so `npm test` can run it in Node.
 
-export const VAULT_NAME = 'Monster of the Week';
+const VAULT_NAME = 'Monster of the Week';
 export const THREADS_PATH = '03 Story/Plot Threads.md';
 const SESSIONS = '03 Story/Sessions';
 
@@ -83,4 +83,13 @@ export function sseParser() {
     buffer = events.pop();
     return events.filter(e => e.startsWith('data: ')).map(e => JSON.parse(e.slice(6)));
   };
+}
+
+/** What the sidebar says about the index: a headline, whether to spin, and a detail line. */
+export function indexState(s, api) {
+  if (s.offline) return { text: 'Server offline', spinner: false, detail: `No answer from ${api}` };
+  if (s.loading) return { text: 'Loading…', spinner: true, detail: `${s.loading_elapsed}s` };
+  if (s.error) return { text: 'Index error', spinner: false, detail: s.error.message };
+  const when = s.last_ingest && new Date(s.last_ingest).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return { text: 'Open', spinner: false, detail: `${s.chunks.toLocaleString()} excerpts${when ? `, indexed ${when}` : ''}` };
 }

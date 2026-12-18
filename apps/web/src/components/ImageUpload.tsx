@@ -5,10 +5,52 @@ import { useState, useRef } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Camera, Loader2, Upload, X } from "lucide-react";
-import imageCompression from "browser-image-compression";
 import { errorMessage } from "@/lib/errors";
+import { portraitDataUrl } from "@/lib/imageData";
 import { showToast } from "@/lib/toast";
 import { BusyOverlay } from "./BusyOverlay";
+
+function PreviewDialog({
+  preview,
+  hasImage,
+  saving,
+  error,
+  onSave,
+  onCancel,
+}: {
+  preview: string;
+  hasImage: boolean;
+  saving: boolean;
+  error: string;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+      <div className="bg-surface border border-border rounded-lg p-6 max-w-sm w-full">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-semibold">Upload Hunter Image</h3>
+          <button onClick={onCancel} className="text-muted hover:text-foreground">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="mb-4 rounded-lg overflow-hidden aspect-square">
+          <img src={preview} alt="Preview" className="w-full h-full object-cover" />
+        </div>
+        <ErrorToast error={error} />
+        {hasImage && <p className="text-sm text-warning mb-3">This permanently replaces the current portrait.</p>}
+        <button
+          onClick={onSave}
+          disabled={saving}
+          className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white rounded-md py-2 text-sm font-medium transition-colors disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+          {saving ? "Saving..." : hasImage ? "Replace Image" : "Save Image"}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 interface ImageUploadProps {
   hunterId: string;
@@ -21,66 +63,37 @@ export function ImageUpload({ hunterId, hasImage = false, onUploaded }: ImageUpl
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
-  const [showModal, setShowModal] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const dataUrlRef = useRef<string>("");
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const options = {
-      maxSizeMB: 0.5,
-      maxWidthOrHeight: 600,
-      useWebWorker: true,
-    };
-
     setProcessing(true);
     setError("");
     try {
-      const compressed = await imageCompression(file, options);
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const result = ev.target?.result as string;
-        dataUrlRef.current = result;
-        setPreview(result);
-        setShowModal(true);
-      };
-      reader.readAsDataURL(compressed);
+      setPreview(await portraitDataUrl(file));
     } catch (err) {
       setError(`Failed to process image: ${errorMessage(err)}`);
     } finally {
       setProcessing(false);
     }
-
     if (fileRef.current) fileRef.current.value = "";
   };
 
   const handleUpload = async () => {
-    if (!dataUrlRef.current) return;
+    if (!preview) return;
     setSaving(true);
     setError("");
-
     try {
-      await updateDoc(doc(db, "hunters", hunterId), {
-        imageData: dataUrlRef.current,
-      });
-      onUploaded(dataUrlRef.current);
-      setShowModal(false);
+      await updateDoc(doc(db, "hunters", hunterId), { imageData: preview });
+      onUploaded(preview);
       setPreview(null);
-      dataUrlRef.current = "";
       showToast("Image saved");
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setSaving(false);
     }
-  };
-
-  const cancelUpload = () => {
-    setShowModal(false);
-    setPreview(null);
-    dataUrlRef.current = "";
   };
 
   return (
@@ -93,7 +106,7 @@ export function ImageUpload({ hunterId, hasImage = false, onUploaded }: ImageUpl
         <Camera className="w-4 h-4" />
       </button>
       {processing && <BusyOverlay label="Processing image…" />}
-      {!showModal && <ErrorToast error={error} />}
+      {!preview && <ErrorToast error={error} />}
       <input
         ref={fileRef}
         type="file"
@@ -101,35 +114,15 @@ export function ImageUpload({ hunterId, hasImage = false, onUploaded }: ImageUpl
         onChange={handleFileSelect}
         className="hidden"
       />
-
-      {showModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-surface border border-border rounded-lg p-6 max-w-sm w-full">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold">Upload Hunter Image</h3>
-              <button onClick={cancelUpload} className="text-muted hover:text-foreground">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {preview && (
-              <div className="mb-4 rounded-lg overflow-hidden aspect-square">
-                <img src={preview} alt="Preview" className="w-full h-full object-cover" />
-              </div>
-            )}
-            <ErrorToast error={error} />
-            {hasImage && (
-              <p className="text-sm text-warning mb-3">This permanently replaces the current portrait.</p>
-            )}
-            <button
-              onClick={handleUpload}
-              disabled={saving}
-              className="w-full flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white rounded-md py-2 text-sm font-medium transition-colors disabled:opacity-50"
-            >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              {saving ? "Saving..." : hasImage ? "Replace Image" : "Save Image"}
-            </button>
-          </div>
-        </div>
+      {preview && (
+        <PreviewDialog
+          preview={preview}
+          hasImage={hasImage}
+          saving={saving}
+          error={error}
+          onSave={handleUpload}
+          onCancel={() => setPreview(null)}
+        />
       )}
     </>
   );
