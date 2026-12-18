@@ -142,102 +142,96 @@ function RepeatableSection({
   );
 }
 
-function Field({
-  field,
-  value,
-  onChange,
-}: {
+interface FieldInputProps {
   field: PlaybookOptionField;
   value: string[];
   onChange: (value: string[]) => void;
-}) {
-  const fieldId = `pbfield-${field.key}`;
+}
+
+const INPUT = "bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent";
+const single = (v: string) => (v ? [v] : []);
+
+function FieldLabel({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <label htmlFor={id} className="block text-xs text-muted mb-1">
+      {children}
+    </label>
+  );
+}
+
+function TextField({ field, value, onChange }: FieldInputProps) {
+  const id = `pbfield-${field.key}`;
+  return (
+    <div>
+      <FieldLabel id={id}>{field.label}</FieldLabel>
+      <MarkdownField multiline
+        id={id}
+        value={value[0] || ""}
+        onChange={(v) => onChange(single(v))}
+        placeholder={field.placeholder}
+        rows={2}
+        className={`w-full ${INPUT}`}
+      />
+    </div>
+  );
+}
+
+function NumberField({ field, value, onChange }: FieldInputProps) {
+  const id = `pbfield-${field.key}`;
+  return (
+    <div>
+      <FieldLabel id={id}>{field.label}</FieldLabel>
+      <input
+        id={id}
+        type="number"
+        min={0}
+        max={field.max}
+        value={value[0] || ""}
+        onChange={(e) => onChange(single(e.target.value))}
+        className={`w-24 ${INPUT}`}
+      />
+    </div>
+  );
+}
+
+function SelectField({ field, value, onChange }: FieldInputProps) {
+  const id = `pbfield-${field.key}`;
   const [customMode, setCustomMode] = useState(false);
+  const current = value[0] || "";
+  const isCustom = customMode || (field.allowCustom && current !== "" && !(field.choices || []).includes(current));
 
-  if (field.kind === "text") {
-    return (
-      <div>
-        <label htmlFor={fieldId} className="block text-xs text-muted mb-1">
-          {field.label}
-        </label>
-        <MarkdownField multiline
-          id={fieldId}
-          value={value[0] || ""}
-          onChange={(v) => onChange(v ? [v] : [])}
-          placeholder={field.placeholder}
-          rows={2}
-          className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
+  const choose = (picked: string) => {
+    setCustomMode(picked === CUSTOM_CHOICE);
+    onChange(picked === CUSTOM_CHOICE ? [] : single(picked));
+  };
+
+  return (
+    <div>
+      <FieldLabel id={id}>{field.label}</FieldLabel>
+      <select id={id} value={isCustom ? CUSTOM_CHOICE : current} onChange={(e) => choose(e.target.value)} className={`w-full ${INPUT}`}>
+        <option value="">Choose...</option>
+        {(field.choices || []).map((choice) => (
+          <option key={choice} value={choice}>
+            {choice}
+          </option>
+        ))}
+        {field.allowCustom && <option value={CUSTOM_CHOICE}>{CUSTOM_CHOICE}</option>}
+      </select>
+      {isCustom && (
+        <MarkdownField
+          type="text"
+          value={current}
+          onChange={(v) => onChange(single(v))}
+          placeholder={`Write in ${field.label.toLowerCase()}`}
+          autoFocus
+          className={`mt-1 w-full ${INPUT}`}
         />
-      </div>
-    );
-  }
+      )}
+    </div>
+  );
+}
 
-  if (field.kind === "number") {
-    return (
-      <div>
-        <label htmlFor={fieldId} className="block text-xs text-muted mb-1">
-          {field.label}
-        </label>
-        <input
-          id={fieldId}
-          type="number"
-          min={0}
-          max={field.max}
-          value={value[0] || ""}
-          onChange={(e) => onChange(e.target.value ? [e.target.value] : [])}
-          className="w-24 bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-        />
-      </div>
-    );
-  }
-
-  if (field.kind === "select") {
-    const current = value[0] || "";
-    const isCustom =
-      customMode || (field.allowCustom && current !== "" && !(field.choices || []).includes(current));
-    const selectValue = isCustom ? CUSTOM_CHOICE : current;
-    return (
-      <div>
-        <label htmlFor={fieldId} className="block text-xs text-muted mb-1">
-          {field.label}
-        </label>
-        <select
-          id={fieldId}
-          value={selectValue}
-          onChange={(e) => {
-            if (e.target.value === CUSTOM_CHOICE) {
-              setCustomMode(true);
-              onChange([]);
-            } else {
-              setCustomMode(false);
-              onChange(e.target.value ? [e.target.value] : []);
-            }
-          }}
-          className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-        >
-          <option value="">Choose...</option>
-          {(field.choices || []).map((choice) => (
-            <option key={choice} value={choice}>
-              {choice}
-            </option>
-          ))}
-          {field.allowCustom && <option value={CUSTOM_CHOICE}>{CUSTOM_CHOICE}</option>}
-        </select>
-        {isCustom && (
-          <MarkdownField
-            type="text"
-            value={current}
-            onChange={(v) => onChange(v ? [v] : [])}
-            placeholder={`Write in ${field.label.toLowerCase()}`}
-            autoFocus
-            className="mt-1 w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-          />
-        )}
-      </div>
-    );
-  }
-
-  // multiselect
+function MultiSelectField({ field, value, onChange }: FieldInputProps) {
   const atLimit = field.pick != null && value.length >= field.pick;
   return (
     <div>
@@ -266,4 +260,16 @@ function Field({
       </div>
     </div>
   );
+}
+
+const FIELD_KINDS = {
+  text: TextField,
+  number: NumberField,
+  select: SelectField,
+  multiselect: MultiSelectField,
+} as const;
+
+function Field(props: FieldInputProps) {
+  const Input = FIELD_KINDS[props.field.kind];
+  return <Input {...props} />;
 }
