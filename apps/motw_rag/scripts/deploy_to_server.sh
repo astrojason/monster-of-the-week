@@ -9,7 +9,7 @@ REMOTE_HOME=/home/astrojason
 [ -d data/chroma_db ] || { echo "No index yet. Run: uv run ingest.py" >&2; exit 1; }
 
 trap 'rm -f motw-rag.tar changelog.txt' EXIT
-git log --pretty=format:'%h%x09%ad%x09%s' --date=short -n 50 > changelog.txt
+git log --pretty=format:'%h%x09%ad%x09%s' --date=short -n 50 -- . > changelog.txt
 
 docker build --platform linux/amd64 -t motw-rag:latest .
 docker save -o motw-rag.tar motw-rag:latest
