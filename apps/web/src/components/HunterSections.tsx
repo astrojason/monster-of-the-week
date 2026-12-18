@@ -9,7 +9,7 @@ import { ImageUpload } from "./ImageUpload";
 import { Markdown } from "./Markdown";
 import { TrackerBoxes } from "./TrackerBoxes";
 
-export const LEVEL_UP_EXPERIENCE = 5;
+const LEVEL_UP_EXPERIENCE = 5;
 
 export function hunterStatus(hunter: Hunter) {
   const isDoomed = hunter.luck >= 7;
@@ -75,7 +75,7 @@ export function HunterPortrait({
 }
 
 /** A striped, bordered list of rows under a small heading. */
-export function StripedList({ label, children }: { label: string; children: React.ReactNode }) {
+function StripedList({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mb-3">
       <p className="text-xs text-muted uppercase tracking-wide mb-1">{label}</p>
