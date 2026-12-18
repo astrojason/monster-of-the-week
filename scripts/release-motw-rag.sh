@@ -5,8 +5,7 @@
 #   scripts/release-motw-rag.sh server     only the server
 #   scripts/release-motw-rag.sh desktop    only the desktop app
 #
-# After building, the desktop step reveals Keeper's Files.app in Finder and opens /Applications,
-# so you can drag it across yourself.
+# After building, the desktop step opens the .dmg, so you can drag Keeper's Files.app onto Applications.
 #
 # It checks everything both steps need first, so it stops before deploying if the desktop build
 # could not follow.
@@ -51,12 +50,11 @@ fi
 if [ "$step" != server ]; then
   echo "==> Building the desktop app"
   "$APP/scripts/build_desktop.sh"
-  BUNDLE="$APP/tauri-app/src-tauri/target/release/bundle/macos/Keeper's Files.app"
-  echo "==> Built: $BUNDLE"
-  [ -d "$BUNDLE" ] || { echo "The build finished but $BUNDLE does not exist" >&2; exit 1; }
-  # Show the app and the Applications folder so it can be dragged across (replacing the old copy).
-  open -R "$BUNDLE"
-  open /Applications
+  DMG="$(ls "$APP"/tauri-app/src-tauri/target/release/bundle/dmg/*_"$(cat "$APP/VERSION")"_*.dmg 2>/dev/null | head -n 1 || true)"
+  [ -n "$DMG" ] || { echo "The build finished but no .dmg for $(cat "$APP/VERSION") exists in apps/motw_rag/tauri-app/src-tauri/target/release/bundle/dmg" >&2; exit 1; }
+  echo "==> Built: $DMG"
+  # Opens the disk image: its window has the app next to an Applications shortcut to drag it onto.
+  open "$DMG"
 fi
 
 echo "==> Done"

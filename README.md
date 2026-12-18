@@ -19,4 +19,4 @@ scripts/release-motw-rag.sh server     # only the server
 scripts/release-motw-rag.sh desktop    # only the desktop app
 ```
 
-It checks first that `docker`, `ssh`, `rsync`, `npm` and `cargo` are installed and that `apps/motw_rag/.env` and the index (`apps/motw_rag/data/chroma_db`, from `uv run ingest.py`) exist. After building, it reveals the app in Finder and opens `/Applications` so you can drag it across. The desktop bundle is written to `apps/motw_rag/tauri-app/src-tauri/target/release/bundle/`.
+It checks first that `docker`, `ssh`, `rsync`, `npm` and `cargo` are installed and that `apps/motw_rag/.env` and the index (`apps/motw_rag/data/chroma_db`, from `uv run ingest.py`) exist. After building, it opens the `.dmg` so you can drag the app onto Applications. The bundles are written to `apps/motw_rag/tauri-app/src-tauri/target/release/bundle/`.
