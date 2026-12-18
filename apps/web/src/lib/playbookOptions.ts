@@ -1,5 +1,3 @@
-import type { Playbook } from "./playbooks";
-
 export type PlaybookOptionFieldKind = "select" | "multiselect" | "text" | "number";
 
 export interface PlaybookOptionField {
@@ -40,8 +38,6 @@ export interface PlaybookOptionRepeatableSection extends PlaybookOptionSectionBa
 }
 
 export type PlaybookOptionSection = PlaybookOptionFieldsSection | PlaybookOptionRepeatableSection;
-
-export type PlaybookOptionsSchema = Partial<Record<Playbook, PlaybookOptionSection[]>>;
 
 /** Value of one "fields" section: fieldKey -> selected choice(s)/text, as strings. */
 export type SectionValues = Record<string, string[]>;

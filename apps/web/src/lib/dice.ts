@@ -7,7 +7,7 @@ export interface Roll {
   outcome: RollOutcome;
 }
 
-export const rollDie = (random: () => number = Math.random) => Math.floor(random() * 6) + 1;
+const rollDie = (random: () => number = Math.random) => Math.floor(random() * 6) + 1;
 
 /** A Monster of the Week move: 2d6 + rating. 10+ succeeds, 7-9 is mixed, 6 or less misses. */
 export function rollMove(modifier: number, random: () => number = Math.random): Roll {
