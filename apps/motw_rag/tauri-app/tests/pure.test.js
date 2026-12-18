@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  activeHunters, latestSession, noteHealth, obsidianUrl, offlineHelp, sseParser, threadHunters,
+  activeHunters, indexState, latestSession, noteHealth, obsidianUrl, offlineHelp, sseParser, threadHunters,
 } from '../src/pure.js';
 
 const S = '03 Story/Sessions';
@@ -50,4 +50,17 @@ test('sse events split across chunks', () => {
 test('offline help only suggests starting a server when it should be on this machine', () => {
   assert.match(offlineHelp('http://localhost:8766'), /uv run server\.py/);
   assert.match(offlineHelp('http://astroserver:8766'), /home network/);
+});
+
+test('index state summarises offline, loading, error and open', () => {
+  assert.deepEqual(indexState({ offline: true }, 'http://x'),
+    { text: 'Server offline', spinner: false, detail: 'No answer from http://x' });
+  assert.deepEqual(indexState({ loading: true, loading_elapsed: 4 }, 'http://x'),
+    { text: 'Loading…', spinner: true, detail: '4s' });
+  assert.deepEqual(indexState({ error: { message: 'boom' } }, 'http://x'),
+    { text: 'Index error', spinner: false, detail: 'boom' });
+  assert.deepEqual(indexState({ chunks: 1200 }, 'http://x'),
+    { text: 'Open', spinner: false, detail: `${(1200).toLocaleString()} excerpts` });
+  const opened = indexState({ chunks: 3, last_ingest: '2026-12-06T10:00:00Z' }, 'http://x');
+  assert.match(opened.detail, /^3 excerpts, indexed /);
 });
