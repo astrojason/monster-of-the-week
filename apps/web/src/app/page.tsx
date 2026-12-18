@@ -10,10 +10,12 @@ import { loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "@/lib
 import { LoginForm } from "@/components/LoginForm";
 import { CurrentMystery } from "@/components/CurrentMystery";
 import { RollFeed } from "@/components/RollFeed";
-import { HunterCard } from "@/components/HunterCard";
+import { HunterGrid, emptyHuntersMessage } from "@/components/HunterGrid";
+import { HunterListHeader } from "@/components/HunterListHeader";
+import { PageSpinner } from "@/components/PageSpinner";
+import { SearchInput } from "@/components/SearchInput";
 import { CreateHunterModal } from "@/components/CreateHunterModal";
 import { filterHunters } from "@/lib/hunterSearch";
-import { Plus, Loader2, Search } from "lucide-react";
 
 export default function HomePage() {
   const { role, status, user } = useAuth();
@@ -46,13 +48,7 @@ export default function HomePage() {
 
   if (status !== "authorized") return <LoginForm />;
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-6 h-6 animate-spin text-accent" />
-      </div>
-    );
-  }
+  if (loading) return <PageSpinner />;
 
   const updateHunter = (updated: Hunter) => {
     setHunters((prev) => prev.map((h) => (h.id === updated.id ? updated : h)));
@@ -63,62 +59,42 @@ export default function HomePage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <h1 className="text-2xl font-bold">{showArchived ? "Archived Hunters" : "Hunters"}</h1>
-          {(archivedCount > 0 || showArchived) && (
-            <button onClick={() => setShowArchived(!showArchived)} className="text-xs text-accent hover:text-accent-hover">
-              {showArchived ? "Back to active" : `Show archived (${archivedCount})`}
-            </button>
-          )}
-        </div>
-        {role === "keeper" && (
-          <button
-            onClick={() => setShowCreate(true)}
-            className="flex items-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm px-4 py-2 rounded-md transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            New Hunter
-          </button>
-        )}
-      </div>
+      <HunterListHeader
+        showArchived={showArchived}
+        archivedCount={archivedCount}
+        isKeeper={role === "keeper"}
+        onToggleArchived={() => setShowArchived(!showArchived)}
+        onNew={() => setShowCreate(true)}
+      />
 
       <CurrentMystery />
 
       {role === "keeper" ? <RollFeed /> : user?.email && <RollFeed mine={user.email.toLowerCase()} />}
 
-      {loadError && (
-        <ErrorToast error={loadError} />
-      )}
+      <ErrorToast error={loadError} />
 
       {hunters.length > 1 && (
-        <div className="relative mb-4 max-w-sm">
-          <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-          <input
-            type="search"
+        <div className="mb-4 max-w-sm">
+          <SearchInput
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
             placeholder="Search hunters by name, playbook or player"
-            aria-label="Search hunters"
-            className="w-full bg-background border border-border rounded pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-accent"
+            label="Search hunters"
           />
         </div>
       )}
 
-      {visibleHunters.length === 0 ? (
-        <div className="text-center py-20 text-muted">
-          <p>{loadError ? "Could not load hunters." : search.trim() ? `No hunters match "${search.trim()}".` : showArchived ? "No archived hunters." : "No active hunters."}</p>
-          {role === "keeper" && !loadError && hunters.length === 0 && (
-            <p className="text-sm mt-1">Create your first hunter or run the seed script.</p>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {visibleHunters.map((hunter) => (
-            <HunterCard key={hunter.id} hunter={hunter} optionOverrides={optionOverrides} onUpdate={updateHunter} />
-          ))}
-        </div>
-      )}
+      <HunterGrid
+        hunters={visibleHunters}
+        optionOverrides={optionOverrides}
+        onUpdate={updateHunter}
+        emptyMessage={emptyHuntersMessage({ loadError: !!loadError, search, showArchived })}
+        emptyHint={
+          role === "keeper" && !loadError && hunters.length === 0
+            ? "Create your first hunter or run the seed script."
+            : undefined
+        }
+      />
 
       {showCreate && (
         <CreateHunterModal

@@ -4,11 +4,12 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
-import { Calendar, ChevronLeft, ChevronRight, Download, Edit, FileText, ScrollText, Search, Trash2 } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight, Download, Edit, FileText, ScrollText, Trash2 } from "lucide-react";
 import { STRIPE } from "@/lib/styles";
 import { searchTranscript } from "@/lib/sessions";
 import type { Mystery, Session } from "@/lib/types";
 import { Markdown } from "@/components/Markdown";
+import { SearchInput } from "@/components/SearchInput";
 
 export type Tab = "recap" | "transcript";
 
@@ -144,17 +145,7 @@ function TranscriptSearch({
   const matches = searchTranscript(transcript, search);
   return (
     <div className="mb-3">
-      <div className="relative">
-        <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          placeholder="Search this transcript"
-          aria-label="Search transcript"
-          className="w-full bg-background border border-border rounded pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-accent"
-        />
-      </div>
+      <SearchInput value={search} onChange={onSearch} placeholder="Search this transcript" label="Search transcript" />
       {search.trim() && (
         <div className="mt-2 border border-border rounded-lg overflow-hidden" aria-live="polite">
           <p className="text-xs text-muted px-3 py-1.5 border-b border-border">

@@ -1,12 +1,12 @@
 "use client";
 
+import { MysteryHeader, SessionList } from "@/components/MysteryParts";
 import { PageSpinner } from "@/components/PageSpinner";
 import { SessionNumberDate } from "@/components/SessionNumberDate";
 import { ModalShell } from "@/components/ModalShell";
 import { MarkdownField } from "@/components/MarkdownField";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
-import { STRIPE } from "@/lib/styles";
 import { ErrorToast } from "@/components/ErrorToast";
 import { useDiscardGuard } from "@/components/useDiscardGuard";
 import { useEffect, useState, use } from "react";
@@ -24,7 +24,6 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth";
 import { LoginForm } from "@/components/LoginForm";
 import { NotesSection } from "@/components/NotesSection";
-import { Markdown } from "@/components/Markdown";
 import type { Mystery, Session } from "@/lib/types";
 import { nextSessionNumber, readTranscript, sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
@@ -37,12 +36,7 @@ import {
   ArrowLeft,
   Plus,
   Loader2,
-  FileText,
-  Calendar,
   Upload,
-  CheckCircle,
-  RotateCcw,
-  Trash2,
 } from "lucide-react";
 
 export default function MysteryDetailPage({
@@ -130,59 +124,13 @@ export default function MysteryDetailPage({
         Back to Mysteries
       </Link>
 
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold"><Markdown inline links={false} text={mystery.title} /></h1>
-            <span
-              className={`text-xs px-2 py-0.5 rounded-full ${
-                mystery.status === "active"
-                  ? "bg-success/20 text-success"
-                  : "bg-muted/20 text-muted"
-              }`}
-            >
-              {mystery.status}
-            </span>
-          </div>
-          {role === "keeper" && (
-            <div className="flex items-center gap-2">
-            <button
-              onClick={() => setConfirmingDelete(true)}
-              aria-label="Delete mystery"
-              title="Delete mystery"
-              className="text-muted hover:text-danger transition-colors p-1.5"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-            <button
-              onClick={toggleMysteryStatus}
-              disabled={togglingStatus}
-              className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-md transition-colors disabled:opacity-50 ${
-                mystery.status === "active"
-                  ? "bg-success/20 text-success hover:bg-success/30"
-                  : "bg-accent/20 text-accent hover:bg-accent/30"
-              }`}
-            >
-              {togglingStatus && <Loader2 className="w-4 h-4 animate-spin" />}
-              {mystery.status === "active" ? (
-                <>
-                  <CheckCircle className="w-4 h-4" />
-                  Mark Complete
-                </>
-              ) : (
-                <>
-                  <RotateCcw className="w-4 h-4" />
-                  Reopen
-                </>
-              )}
-            </button>
-            </div>
-          )}
-        </div>
-        {mystery.description && (
-          <Markdown text={mystery.description} className="prose-muted text-sm" />
-        )}
-      </div>
+      <MysteryHeader
+        mystery={mystery}
+        isKeeper={role === "keeper"}
+        toggling={togglingStatus}
+        onDelete={() => setConfirmingDelete(true)}
+        onToggleStatus={toggleMysteryStatus}
+      />
 
       <ErrorToast error={error || keeperNotes.error} />
 
@@ -217,45 +165,7 @@ export default function MysteryDetailPage({
         )}
       </div>
 
-      {sessions.length === 0 ? (
-        <div className="text-center py-12 text-muted bg-surface border border-border rounded-lg">
-          <FileText className="w-10 h-10 mx-auto mb-2 text-border" />
-          <p>{error ? "Could not load sessions." : "No sessions yet."}</p>
-        </div>
-      ) : (
-        <div className="border border-border rounded-lg overflow-hidden">
-          {sessions.map((session) => (
-            <Link
-              key={session.id}
-              href={`/mysteries/${mysteryId}/sessions/${session.id}`}
-              className={`flex items-center justify-between p-4 ${STRIPE}`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-accent/20 text-accent rounded flex items-center justify-center text-sm font-bold">
-                  {session.sessionNumber}
-                </div>
-                <div>
-                  <p className="font-medium text-sm">Session {session.sessionNumber}</p>
-                  <div className="flex items-center gap-2 text-xs text-muted">
-                    <Calendar className="w-3 h-3" />
-                    {session.date}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {session.summary && (
-                  <span className="text-xs text-muted max-w-xs truncate hidden sm:block">
-                    <Markdown inline links={false} text={session.summary} />
-                  </span>
-                )}
-                {session.transcript && (
-                  <FileText className="w-4 h-4 text-accent" />
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
+      <SessionList mysteryId={mysteryId} sessions={sessions} failed={!!error} />
 
       {confirmingDelete && (
         <ConfirmDialog
