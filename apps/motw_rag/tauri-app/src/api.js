@@ -3,7 +3,7 @@ import { sseParser } from './pure.js';
 
 export const API = import.meta.env.VITE_API_URL || 'http://localhost:8766';
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor({ code = 'error', message, ...details }) {
     super(message);
     this.code = code;

@@ -1,6 +1,6 @@
 // Logic with no DOM, network or Tauri, so `npm test` can run it in Node.
 
-export const VAULT_NAME = 'Monster of the Week';
+const VAULT_NAME = 'Monster of the Week';
 export const THREADS_PATH = '03 Story/Plot Threads.md';
 const SESSIONS = '03 Story/Sessions';
 
