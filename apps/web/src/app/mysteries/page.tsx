@@ -1,5 +1,7 @@
 "use client";
 
+import { PageSpinner } from "@/components/PageSpinner";
+import { ModalShell } from "@/components/ModalShell";
 import { MarkdownField } from "@/components/MarkdownField";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -15,7 +17,7 @@ import type { Mystery } from "@/lib/types";
 import { Markdown } from "@/components/Markdown";
 import { firstSession, sundayOnOrBefore } from "@/lib/sessions";
 import Link from "next/link";
-import { BookOpen, Plus, Loader2, CheckCircle, Clock, X, Save, Edit } from "lucide-react";
+import { BookOpen, Plus, Loader2, CheckCircle, Clock, Save, Edit } from "lucide-react";
 
 export default function MysteriesPage() {
   const { role, status } = useAuth();
@@ -56,13 +58,7 @@ export default function MysteriesPage() {
 
   if (status !== "authorized") return <LoginForm />;
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-6 h-6 animate-spin text-accent" />
-      </div>
-    );
-  }
+  if (loading) return <PageSpinner />;
 
   const counts = {
     all: mysteries.length,
@@ -359,62 +355,54 @@ function CreateMysteryModal({ onClose, onCreate }: { onClose: () => void; onCrea
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-lg">New Mystery</h3>
-          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
-            <X className="w-5 h-5" />
-          </button>
+    <ModalShell title="New Mystery" onClose={requestDiscard}>
+      <div className="space-y-3">
+        <div>
+          <label className="block text-xs text-muted mb-1">Title *</label>
+          <MarkdownField
+            value={form.title}
+            onChange={(v) => setForm({ ...form, title: v })}
+            className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
+            placeholder="Mystery title"
+            autoFocus
+          />
         </div>
-        <div className="space-y-3">
-          <div>
-            <label className="block text-xs text-muted mb-1">Title *</label>
-            <MarkdownField
-              value={form.title}
-              onChange={(v) => setForm({ ...form, title: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              placeholder="Mystery title"
-              autoFocus
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">Description</label>
-            <MarkdownField multiline
-              value={form.description}
-              onChange={(v) => setForm({ ...form, description: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              rows={3}
-              placeholder="Brief description of the mystery"
-            />
-          </div>
-          <div>
-            <label htmlFor="first-session-date" className="block text-xs text-muted mb-1">First session date</label>
-            <input
-              id="first-session-date"
-              type="date"
-              value={sessionDate}
-              onChange={(e) => setSessionDate(e.target.value)}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-            />
-          </div>
+        <div>
+          <label className="block text-xs text-muted mb-1">Description</label>
+          <MarkdownField multiline
+            value={form.description}
+            onChange={(v) => setForm({ ...form, description: v })}
+            className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
+            rows={3}
+            placeholder="Brief description of the mystery"
+          />
         </div>
-        <ErrorToast error={error} />
-        {discardDialog}
-        <div className="flex gap-3 mt-6">
-          <button onClick={requestDiscard} className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors">
-            Cancel
-          </button>
-          <button
-            onClick={handleCreate}
-            disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            {saving ? "Creating..." : "Create"}
-          </button>
+        <div>
+          <label htmlFor="first-session-date" className="block text-xs text-muted mb-1">First session date</label>
+          <input
+            id="first-session-date"
+            type="date"
+            value={sessionDate}
+            onChange={(e) => setSessionDate(e.target.value)}
+            className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
+          />
         </div>
       </div>
-    </div>
+      <ErrorToast error={error} />
+      {discardDialog}
+      <div className="flex gap-3 mt-6">
+        <button onClick={requestDiscard} className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors">
+          Cancel
+        </button>
+        <button
+          onClick={handleCreate}
+          disabled={saving}
+          className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          {saving ? "Creating..." : "Create"}
+        </button>
+      </div>
+    </ModalShell>
   );
 }

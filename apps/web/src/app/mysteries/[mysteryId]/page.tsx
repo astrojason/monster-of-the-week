@@ -1,5 +1,8 @@
 "use client";
 
+import { PageSpinner } from "@/components/PageSpinner";
+import { SessionNumberDate } from "@/components/SessionNumberDate";
+import { ModalShell } from "@/components/ModalShell";
 import { MarkdownField } from "@/components/MarkdownField";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -36,7 +39,6 @@ import {
   Loader2,
   FileText,
   Calendar,
-  X,
   Upload,
   CheckCircle,
   RotateCcw,
@@ -104,13 +106,7 @@ export default function MysteryDetailPage({
 
   if (status !== "authorized") return <LoginForm />;
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-6 h-6 animate-spin text-accent" />
-      </div>
-    );
-  }
+  if (loading) return <PageSpinner />;
 
   if (!mystery) {
     return (
@@ -350,89 +346,59 @@ function CreateSessionModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-lg">New Session</h3>
-          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
-            <X className="w-5 h-5" />
-          </button>
+    <ModalShell title="New Session" onClose={requestDiscard}>
+      <div className="space-y-3">
+        <SessionNumberDate form={form} setForm={setForm} />
+        <div>
+          <label className="block text-xs text-muted mb-1">Summary</label>
+          <MarkdownField multiline
+            value={form.summary}
+            onChange={(v) => setForm({ ...form, summary: v })}
+            className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
+            rows={3}
+            placeholder="Brief summary of the session"
+          />
         </div>
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-muted mb-1">Session #</label>
-              <input
-                type="number"
-                value={form.sessionNumber}
-                onChange={(e) =>
-                  setForm({ ...form, sessionNumber: parseInt(e.target.value) || 1 })
-                }
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-                min={1}
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-muted mb-1">Date</label>
-              <input
-                type="date"
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">Summary</label>
-            <MarkdownField multiline
-              value={form.summary}
-              onChange={(v) => setForm({ ...form, summary: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              rows={3}
-              placeholder="Brief summary of the session"
+        <div>
+          <label className="block text-xs text-muted mb-1">
+            Transcript (.md file)
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer bg-background border border-border rounded px-3 py-2 text-sm hover:border-border-light transition-colors">
+            <Upload className="w-4 h-4 text-muted" />
+            <span className="text-muted">
+              {transcriptName || "Choose file..."}
+            </span>
+            <input
+              type="file"
+              accept=".md,.markdown,.txt"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                setTranscriptFile(file);
+                setTranscriptName(file?.name || "");
+              }}
+              className="hidden"
             />
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">
-              Transcript (.md file)
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer bg-background border border-border rounded px-3 py-2 text-sm hover:border-border-light transition-colors">
-              <Upload className="w-4 h-4 text-muted" />
-              <span className="text-muted">
-                {transcriptName || "Choose file..."}
-              </span>
-              <input
-                type="file"
-                accept=".md,.markdown,.txt"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] || null;
-                  setTranscriptFile(file);
-                  setTranscriptName(file?.name || "");
-                }}
-                className="hidden"
-              />
-            </label>
-          </div>
-        </div>
-        <ErrorToast error={createError} />
-        {discardDialog}
-        <div className="flex gap-3 mt-6">
-          <button
-            onClick={requestDiscard}
-            className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleCreate}
-            disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-            {saving ? "Creating..." : "Create Session"}
-          </button>
+          </label>
         </div>
       </div>
-    </div>
+      <ErrorToast error={createError} />
+      {discardDialog}
+      <div className="flex gap-3 mt-6">
+        <button
+          onClick={requestDiscard}
+          className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleCreate}
+          disabled={saving}
+          className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          {saving ? "Creating..." : "Create Session"}
+        </button>
+      </div>
+    </ModalShell>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { SessionNumberDate } from "@/components/SessionNumberDate";
+import { ModalShell } from "@/components/ModalShell";
 import { MarkdownField } from "@/components/MarkdownField";
 import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
@@ -36,7 +38,6 @@ import {
   Loader2,
   ScrollText,
   Edit,
-  X,
   Save,
   Upload,
 } from "lucide-react";
@@ -419,100 +420,70 @@ function EditSessionModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-border rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-lg">Edit Session</h3>
-          <button onClick={requestDiscard} className="text-muted hover:text-foreground">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-muted mb-1">Session #</label>
-              <input
-                type="number"
-                value={form.sessionNumber}
-                onChange={(e) =>
-                  setForm({ ...form, sessionNumber: parseInt(e.target.value) || 1 })
-                }
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-                min={1}
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-muted mb-1">Date</label>
-              <input
-                type="date"
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">Summary / Recap</label>
-            <MarkdownField multiline
-              value={form.summary}
-              onChange={(v) => setForm({ ...form, summary: v })}
-              className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
-              rows={6}
-              placeholder="Session recap (supports markdown)"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-muted mb-1">
-              Replace Transcript (.md file)
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer bg-background border border-border rounded px-3 py-2 text-sm hover:border-border-light transition-colors">
-              <Upload className="w-4 h-4 text-muted" />
-              <span className="text-muted">
-                {transcriptFile?.name || session.transcriptName || "Choose file..."}
-              </span>
-              <input
-                type="file"
-                accept=".md,.markdown,.txt"
-                onChange={(e) => setTranscriptFile(e.target.files?.[0] || null)}
-                className="hidden"
-              />
-            </label>
-            {session.transcript && !transcriptFile && (
-              <p className="text-xs text-muted mt-1">Current transcript will be kept unless replaced.</p>
-            )}
-          </div>
-        </div>
-        <ErrorToast error={saveError} />
-        {discardDialog}
-        {confirmingReplace && (
-          <ConfirmDialog
-            title="Replace transcript"
-            message={`${session.transcriptName || "The current transcript"} will be permanently replaced by ${transcriptFile?.name}.`}
-            confirmLabel="Replace transcript"
-            onClose={() => setConfirmingReplace(false)}
-            onConfirm={async () => {
-              // Failures surface from handleSave as an error toast.
-              await handleSave();
-            }}
+    <ModalShell title="Edit Session" onClose={requestDiscard} scroll>
+      <div className="space-y-3">
+        <SessionNumberDate form={form} setForm={setForm} />
+        <div>
+          <label className="block text-xs text-muted mb-1">Summary / Recap</label>
+          <MarkdownField multiline
+            value={form.summary}
+            onChange={(v) => setForm({ ...form, summary: v })}
+            className="w-full bg-background border border-border rounded px-3 py-2 text-sm focus:outline-none focus:border-accent"
+            rows={6}
+            placeholder="Session recap (supports markdown)"
           />
-        )}
-        <div className="flex gap-3 mt-6">
-          <button
-            onClick={requestDiscard}
-            className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={() => (transcriptFile && session.transcript ? setConfirmingReplace(true) : handleSave())}
-            disabled={saving}
-            className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
-          >
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
+        </div>
+        <div>
+          <label className="block text-xs text-muted mb-1">
+            Replace Transcript (.md file)
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer bg-background border border-border rounded px-3 py-2 text-sm hover:border-border-light transition-colors">
+            <Upload className="w-4 h-4 text-muted" />
+            <span className="text-muted">
+              {transcriptFile?.name || session.transcriptName || "Choose file..."}
+            </span>
+            <input
+              type="file"
+              accept=".md,.markdown,.txt"
+              onChange={(e) => setTranscriptFile(e.target.files?.[0] || null)}
+              className="hidden"
+            />
+          </label>
+          {session.transcript && !transcriptFile && (
+            <p className="text-xs text-muted mt-1">Current transcript will be kept unless replaced.</p>
+          )}
         </div>
       </div>
-    </div>
+      <ErrorToast error={saveError} />
+      {discardDialog}
+      {confirmingReplace && (
+        <ConfirmDialog
+          title="Replace transcript"
+          message={`${session.transcriptName || "The current transcript"} will be permanently replaced by ${transcriptFile?.name}.`}
+          confirmLabel="Replace transcript"
+          onClose={() => setConfirmingReplace(false)}
+          onConfirm={async () => {
+            // Failures surface from handleSave as an error toast.
+            await handleSave();
+          }}
+        />
+      )}
+      <div className="flex gap-3 mt-6">
+        <button
+          onClick={requestDiscard}
+          className="flex-1 border border-border text-sm rounded py-2 hover:bg-surface-hover transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={() => (transcriptFile && session.transcript ? setConfirmingReplace(true) : handleSave())}
+          disabled={saving}
+          className="flex-1 flex items-center justify-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm rounded py-2 transition-colors disabled:opacity-50"
+        >
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          {saving ? "Saving..." : "Save Changes"}
+        </button>
+      </div>
+    </ModalShell>
   );
 }
