@@ -10,6 +10,7 @@ Python (uv) + FastAPI + LlamaIndex + ChromaDB + OpenAI. Desktop UI in `tauri-app
 
 - Work is not complete until `uv run pytest`, `npm test` and `cargo test` pass, the server starts
   cleanly, and queries return grounded answers. Write tests before new features.
+- The desktop UI's tests (`apps/motw_rag/tauri-app`, `npm test`) run in Vitest with jsdom; Tauri's `invoke` and the API module are mocked. For real CRAP scores run `npm run coverage` there, then `fallow health --coverage coverage/coverage-final.json`.
 - Tests never call OpenAI or the token tracker (`tests/conftest.py` blocks both).
 - Nothing fails silently. Raise `AppError`; the server returns `{"error": {"code", "message"}}`.
   In the UI use `toastError`, `errorBlock` and `busy` from `tauri-app/src/ui.js`.

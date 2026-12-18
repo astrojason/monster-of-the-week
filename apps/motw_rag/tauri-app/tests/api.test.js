@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-
-// ui.js builds its toast container when it loads, so give it just enough of a document.
-const element = () => ({ setAttribute() {}, append() {}, addEventListener() {}, classList: { add() {}, remove() {} } });
-globalThis.document = { createElement: element, body: element(), addEventListener() {}, getElementById: element };
-
-const { get, postStream } = await import('../src/api.js');
+import { test } from 'vitest';
+import { get, postStream } from '../src/api.js';
 
 const sse = (...events) => events.map(e => `data: ${JSON.stringify(e)}\n\n`);
 const streamOf = chunks => new ReadableStream({

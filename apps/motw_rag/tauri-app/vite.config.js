@@ -8,4 +8,9 @@ export default defineConfig({
   server: { port: 1430, strictPort: true },
   define: { __APP_VERSION__: JSON.stringify(version) },
   build: { target: 'safari15' },
+  test: {
+    environment: 'jsdom',
+    restoreMocks: true,
+    coverage: { include: ['src/**'], reporter: ['json'] },
+  },
 });
