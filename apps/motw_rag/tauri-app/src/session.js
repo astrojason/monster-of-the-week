@@ -1,6 +1,6 @@
 import { postStream, withinBudget } from './api.js';
 import { baseName, latestSession } from './pure.js';
-import { showTokens } from './status.js';
+import { showTokens } from './tokens.js';
 import { $, busy, cover, errorBlock, esc, markdown } from './ui.js';
 import { scanVault } from './vault.js';
 

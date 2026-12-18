@@ -1,6 +1,6 @@
 import { postStream, post, withinBudget } from './api.js';
 import { $, confirmDialog, copyText, errorBlock, esc, markdown, messageOf } from './ui.js';
-import { showTokens } from './status.js';
+import { showTokens } from './tokens.js';
 import { openNote } from './vault.js';
 
 let asking = false;

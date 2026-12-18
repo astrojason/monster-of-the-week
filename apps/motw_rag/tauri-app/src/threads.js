@@ -1,6 +1,6 @@
 import { post, withinBudget } from './api.js';
 import { activeHunters, baseName, latestSession, threadHunters } from './pure.js';
-import { refreshTokens } from './status.js';
+import { refreshTokens } from './tokens.js';
 import { $, busy, cover, errorBlock, esc, openDialog, toast, toastError } from './ui.js';
 import { readThreadsFile, scanVault, writeThreadsFile } from './vault.js';
 

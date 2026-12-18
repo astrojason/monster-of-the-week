@@ -1,10 +1,8 @@
 import { API, get, post } from './api.js';
+import { refreshTokens, BOXES } from './tokens.js';
 import { $, busy, esc, messageOf, toast } from './ui.js';
 import { offlineHelp } from './pure.js';
 import { loadSuggestions, setReady } from './ask.js';
-
-const LIMIT = 250_000;
-const BOXES = 10;
 
 export const sidebar = `
   <aside class="sidebar">
@@ -25,23 +23,6 @@ export const sidebar = `
       <button class="btn btn-line" id="open-bystanders">New bystanders</button>
     </section>
   </aside>`;
-
-/** The day's budget as a harm track: one box per 25,000 tokens. */
-export function showTokens(used) {
-  const filled = Math.min(BOXES, Math.ceil((used / LIMIT) * BOXES));
-  [...$('harm').children].forEach((box, i) => box.classList.toggle('marked', i < filled));
-  const label = `${used.toLocaleString()} of ${LIMIT.toLocaleString()}`;
-  $('harm').setAttribute('aria-label', `${label} tokens used today`);
-  $('token-label').textContent = used >= LIMIT ? `${label}. Limit reached.` : label;
-}
-
-export async function refreshTokens() {
-  try {
-    showTokens((await get('/tokens')).used);
-  } catch (err) {
-    $('token-label').textContent = messageOf(err);
-  }
-}
 
 let wasLoaded = false;
 let wasReachable = false;
