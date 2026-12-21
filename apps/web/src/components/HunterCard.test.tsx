@@ -250,6 +250,24 @@ describe("HunterCard dice, archive and errors", () => {
     expect(screen.queryByRole("button", { name: "Archive hunter" })).not.toBeInTheDocument();
   });
 
+  it("marks the box straight away, before the save finishes", () => {
+    authAs("keeper", "keeper@example.com");
+    vi.mocked(updateDoc).mockReturnValue(new Promise(() => {}));
+    const onUpdate = vi.fn();
+    render(<HunterCard hunter={makeHunter()} onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole("button", { name: "Harm 1 of 7" }));
+    expect(onUpdate).toHaveBeenCalledWith(expect.objectContaining({ harm: 1 }));
+  });
+
+  it("puts the old value back when the save fails", async () => {
+    authAs("keeper", "keeper@example.com");
+    vi.mocked(updateDoc).mockRejectedValue(new Error("denied"));
+    const onUpdate = vi.fn();
+    render(<HunterCard hunter={makeHunter()} onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole("button", { name: "Harm 1 of 7" }));
+    await waitFor(() => expect(onUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ harm: 0 })));
+  });
+
   it("shows the full error when marking a box fails", async () => {
     authAs("keeper", "keeper@example.com");
     vi.mocked(updateDoc).mockRejectedValue(new Error("missing or insufficient permissions"));

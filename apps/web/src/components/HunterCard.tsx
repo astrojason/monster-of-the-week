@@ -49,11 +49,13 @@ export function HunterCard({ hunter, optionOverrides = {}, onUpdate }: HunterCar
   const updateField = async (field: string, value: number) => {
     setSavingTracker(true);
     setError("");
+    // Show the change at once; put the old value back if the save fails.
+    onUpdate({ ...hunter, [field]: value });
     try {
       await updateDoc(doc(db, "hunters", hunter.id), { [field]: value });
-      onUpdate({ ...hunter, [field]: value });
       showToast(`${hunter.name} saved`);
     } catch (err) {
+      onUpdate(hunter);
       setError(errorMessage(err));
     } finally {
       setSavingTracker(false);
