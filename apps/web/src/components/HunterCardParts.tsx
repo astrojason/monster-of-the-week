@@ -4,6 +4,7 @@ import { Loader2, Save } from "lucide-react";
 import type { Hunter } from "@/lib/types";
 import { MarkdownField } from "./MarkdownField";
 import { Markdown } from "./Markdown";
+import { StatIcon } from "./StatIcon";
 
 const STATS = ["charm", "cool", "sharp", "tough", "weird"] as const;
 
@@ -41,7 +42,7 @@ export function StatsGrid({
       {STATS.map((stat) => {
         const content = (
           <>
-            <div className="text-xs text-muted uppercase">{stat.slice(0, 3)}</div>
+            <div className="flex justify-center text-muted"><StatIcon stat={stat} /></div>
             <div className={`text-sm font-bold ${stats[stat] >= 0 ? "text-foreground" : "text-danger"}`}>
               {stats[stat] >= 0 ? `+${stats[stat]}` : stats[stat]}
             </div>

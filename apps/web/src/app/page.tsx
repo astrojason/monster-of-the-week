@@ -8,6 +8,7 @@ import { ErrorToast } from "@/components/ErrorToast";
 import { LoginForm } from "@/components/LoginForm";
 import { CurrentMystery } from "@/components/CurrentMystery";
 import { RollFeed } from "@/components/RollFeed";
+import { StatLegend } from "@/components/StatIcon";
 import { HunterGrid, emptyHuntersMessage } from "@/components/HunterGrid";
 import { HunterListHeader } from "@/components/HunterListHeader";
 import { PageSpinner } from "@/components/PageSpinner";
@@ -43,14 +44,19 @@ export default function HomePage() {
 
       <ErrorToast error={error} />
 
-      {hunters.length > 1 && (
-        <div className="mb-4 max-w-sm">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Search hunters by name, playbook or player"
-            label="Search hunters"
-          />
+      {hunters.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+          {hunters.length > 1 && (
+            <div className="w-full max-w-sm">
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Search hunters by name, playbook or player"
+                label="Search hunters"
+              />
+            </div>
+          )}
+          <StatLegend />
         </div>
       )}
 
