@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { db } from "./firebase";
 import { errorMessage } from "./errors";
 import { loadPlaybookOptionOverrides, type PlaybookOptionOverrides } from "./playbookOptionsStore";
+import { showToast } from "./toast";
 import type { Hunter } from "./types";
 
-/** Loads every hunter, by name, with the playbook option overrides once `enabled`. */
+/** Listens live to every hunter, by name, and loads the playbook option overrides once `enabled`. */
 export function useHunters(enabled: boolean) {
   const [hunters, setHunters] = useState<Hunter[]>([]);
   const [optionOverrides, setOptionOverrides] = useState<PlaybookOptionOverrides>({});
@@ -16,20 +17,29 @@ export function useHunters(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) return;
-    (async () => {
-      try {
-        const [snap, overrides] = await Promise.all([
-          getDocs(query(collection(db, "hunters"), orderBy("name"))),
-          loadPlaybookOptionOverrides(),
-        ]);
+    loadPlaybookOptionOverrides()
+      .then(setOptionOverrides)
+      .catch((err) => setError(errorMessage(err)));
+
+    let first = true;
+    return onSnapshot(
+      query(collection(db, "hunters"), orderBy("name")),
+      (snap) => {
         setHunters(snap.docs.map((d) => ({ id: d.id, ...d.data() } as Hunter)));
-        setOptionOverrides(overrides);
-      } catch (err) {
+        setLoading(false);
+        // Changes other people make land live; say so rather than swapping silently.
+        if (!first && !snap.metadata.hasPendingWrites) {
+          snap.docChanges().forEach((c) => {
+            if (c.type === "modified") showToast(`${c.doc.data().name} updated`);
+          });
+        }
+        first = false;
+      },
+      (err) => {
         setError(errorMessage(err));
-      } finally {
         setLoading(false);
       }
-    })();
+    );
   }, [enabled]);
 
   return {

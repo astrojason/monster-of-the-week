@@ -12,7 +12,10 @@ vi.mock("firebase/firestore", () => ({
   collection: (_db: unknown, ...p: string[]) => p.join("/"),
   query: (path: string) => path,
   orderBy: vi.fn(),
-  getDocs,
+  onSnapshot: (_q: unknown, next: (s: unknown) => void, fail: (e: Error) => void) => {
+    getDocs().then(next, fail);
+    return vi.fn();
+  },
 }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => auth.value }));
 vi.mock("@/lib/playbookOptionsStore", () => ({ loadPlaybookOptionOverrides: loadOverrides }));
