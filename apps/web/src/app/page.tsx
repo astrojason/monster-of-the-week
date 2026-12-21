@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useHunters } from "@/lib/useHunters";
-import { visibleHunters } from "@/lib/hunterSearch";
+import { mineFirst, visibleHunters } from "@/lib/hunterSearch";
 import { ErrorToast } from "@/components/ErrorToast";
 import { LoginForm } from "@/components/LoginForm";
 import { CurrentMystery } from "@/components/CurrentMystery";
@@ -55,7 +55,7 @@ export default function HomePage() {
       )}
 
       <HunterGrid
-        hunters={visibleHunters(hunters, showArchived, search)}
+        hunters={mineFirst(visibleHunters(hunters, showArchived, search), user?.email)}
         optionOverrides={optionOverrides}
         onUpdate={replace}
         emptyMessage={emptyHuntersMessage({ loadError: !!error, search, showArchived })}

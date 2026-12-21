@@ -12,6 +12,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { ErrorToast } from "./ErrorToast";
 
 const COLORS = { success: "text-success", mixed: "text-warning", miss: "text-danger" };
+const OUTCOMES = { success: "Success", mixed: "Partial success", miss: "Failure" };
 const BATCH_LIMIT = 500;
 
 /** Deletes every saved roll, not only the ones the feed shows. */
@@ -30,6 +31,17 @@ export function RollFeed({ mine }: { mine?: string } = {}) {
   const [rolls, setRolls] = useState<RollRecord[] | null>(null);
   const [error, setError] = useState("");
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [names, setNames] = useState<Record<string, string>>({});
+
+  // The Keeper sees who rolled by name, so look the names up from the grants.
+  useEffect(() => {
+    if (mine) return;
+    getDocs(collection(db, "grants"))
+      .then((snap) =>
+        setNames(Object.fromEntries(snap.docs.map((d) => [d.id, (d.data().name as string | undefined) ?? ""]).filter(([, n]) => n)))
+      )
+      .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+  }, [mine]);
 
   useEffect(
     () =>
@@ -90,9 +102,10 @@ export function RollFeed({ mine }: { mine?: string } = {}) {
               <span className="flex-1">
                 <Markdown inline links={false} text={r.hunterName} /> rolled <span className="capitalize">{r.stat}</span>
                 <span className="text-xs text-muted ml-2">
-                  ({r.dice.join(" + ")} {r.modifier >= 0 ? "+" : "-"} {Math.abs(r.modifier)}){mine ? "" : ` by ${r.rolledBy}`}
+                  ({r.dice.join(" + ")} {r.modifier >= 0 ? "+" : "-"} {Math.abs(r.modifier)}){mine ? "" : ` by ${names[r.rolledBy] ?? r.rolledBy}`}
                 </span>
               </span>
+              {!mine && <span className={`text-xs font-medium ${COLORS[r.outcome]}`}>{OUTCOMES[r.outcome]}</span>}
               <time className="text-xs text-muted">{new Date(r.rolledAt).toLocaleString()}</time>
             </li>
           ))}

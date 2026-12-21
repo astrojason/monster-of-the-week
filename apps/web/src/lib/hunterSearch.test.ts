@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { filterHunters, visibleHunters } from "./hunterSearch";
+import { filterHunters, mineFirst, visibleHunters } from "./hunterSearch";
 
 const hunters = [
   { name: "Alma", playbook: "Spooky", playedBy: "Steve" },
@@ -33,5 +33,19 @@ describe("visibleHunters", () => {
   it("narrows by the search text within that group", () => {
     expect(visibleHunters(hs, false, "cal")).toEqual([]);
     expect(visibleHunters(hs, true, "mons").map((h) => h.name)).toEqual(["Cal"]);
+  });
+});
+
+describe("mineFirst", () => {
+  const h = (name: string, playerEmails: string[]) => ({ name, playerEmails });
+
+  it("puts the signed-in player's hunters first, keeping order otherwise", () => {
+    const list = [h("A", ["x@e.com"]), h("B", ["Me@e.com"]), h("C", []), h("D", ["me@e.com"])];
+    expect(mineFirst(list, "me@E.com").map((x) => x.name)).toEqual(["B", "D", "A", "C"]);
+  });
+
+  it("leaves the order alone with no email", () => {
+    const list = [h("A", []), h("B", [])];
+    expect(mineFirst(list, null)).toEqual(list);
   });
 });

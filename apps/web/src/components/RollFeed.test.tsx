@@ -28,6 +28,8 @@ const roll = {
 };
 
 describe("RollFeed", () => {
+  beforeEach(() => store.getDocs.mockResolvedValue({ docs: [] }));
+
   it("shows a spinner, then live results", () => {
     render(<RollFeed />);
     expect(screen.getByRole("status")).toBeInTheDocument();
@@ -40,6 +42,39 @@ describe("RollFeed", () => {
     render(<RollFeed />);
     act(() => fail(new Error("rolls permission denied")));
     expect(screen.getByText("rolls permission denied")).toBeInTheDocument();
+  });
+});
+
+describe("RollFeed for the Keeper", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    store.getDocs.mockResolvedValue({
+      docs: [{ id: "steve@example.com", data: () => ({ email: "steve@example.com", name: "Steve" }) }],
+    });
+  });
+
+  it("shows who rolled by name and the outcome in words", async () => {
+    render(<RollFeed />);
+    act(() =>
+      next({
+        docs: [
+          { id: "a", data: () => roll },
+          { id: "b", data: () => ({ ...roll, total: 8, outcome: "mixed", rolledAt: 1 }) },
+          { id: "c", data: () => ({ ...roll, total: 4, outcome: "miss", rolledAt: 2 }) },
+        ],
+      })
+    );
+    expect(await screen.findAllByText(/by Steve/)).toHaveLength(3);
+    expect(screen.queryByText(/steve@example.com/)).toBeNull();
+    expect(screen.getByText("Success")).toBeInTheDocument();
+    expect(screen.getByText("Partial success")).toBeInTheDocument();
+    expect(screen.getByText("Failure")).toBeInTheDocument();
+  });
+
+  it("shows the full error if the names cannot be loaded", async () => {
+    store.getDocs.mockRejectedValue(new Error("grants denied"));
+    render(<RollFeed />);
+    expect(await screen.findByText("grants denied")).toBeInTheDocument();
   });
 });
 

@@ -18,3 +18,11 @@ export function visibleHunters<T extends Pick<Hunter, "name" | "playbook" | "pla
 ): T[] {
   return filterHunters(hunters.filter((h) => !!h.archived === showArchived), search);
 }
+
+/** The signed-in player's own hunters first, keeping the existing order within each group. */
+export function mineFirst<T extends Pick<Hunter, "playerEmails">>(hunters: T[], email: string | null | undefined): T[] {
+  if (!email) return hunters;
+  const me = email.toLowerCase();
+  const isMine = (h: T) => h.playerEmails?.some((e) => e.toLowerCase() === me);
+  return [...hunters.filter(isMine), ...hunters.filter((h) => !isMine(h))];
+}
