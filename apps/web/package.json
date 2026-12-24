@@ -1,6 +1,6 @@
 {
   "name": "motw-campaign-tracker",
-  "version": "1.28.0",
+  "version": "1.28.1",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -12,17 +12,18 @@
   },
   "dependencies": {
     "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extensions": "^3.35.2",
     "@tiptap/markdown": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "browser-image-compression": "^2.0.2",
     "cannon-es": "^0.20.0",
-    "firebase": "^12.9.0",
+    "firebase": "^13",
     "lucide-react": "^0.563.0",
-    "next": "16.1.6",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
+    "next": "16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
@@ -30,20 +31,21 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@tiptap/core": "^3.35.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.1",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
-    "jsdom": "^30.0.1",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "^31",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
-    "typescript": "^5",
-    "vitest": "^3.2.7"
+    "typescript": "~6.0",
+    "vitest": "^5"
   }
 }

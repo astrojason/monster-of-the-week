@@ -1,10 +1,10 @@
 import { Eye, Ghost, Heart, Shield, Snowflake, type LucideIcon } from "lucide-react";
 
-export const STAT_ICONS = { charm: Heart, cool: Snowflake, sharp: Eye, tough: Shield, weird: Ghost } satisfies Record<string, LucideIcon>;
+const STAT_ICONS = { charm: Heart, cool: Snowflake, sharp: Eye, tough: Shield, weird: Ghost } satisfies Record<string, LucideIcon>;
 
 export type StatKey = keyof typeof STAT_ICONS;
 
-export const statLabel = (stat: StatKey) => stat[0].toUpperCase() + stat.slice(1);
+const statLabel = (stat: StatKey) => stat[0].toUpperCase() + stat.slice(1);
 
 /** The icon for a stat, named by its full name for hover and screen readers. */
 export function StatIcon({ stat, className = "w-4 h-4" }: { stat: StatKey; className?: string }) {

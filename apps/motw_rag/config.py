@@ -9,7 +9,7 @@ PROJECT_ROOT = Path(__file__).parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-CHAT_MODEL = "gpt-4o-mini"
+CHAT_MODEL = "gpt-6-luna"
 EMBED_MODEL = "text-embedding-3-small"
 
 OBSIDIAN_VAULT = Path(
